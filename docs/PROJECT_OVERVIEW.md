@@ -1,81 +1,86 @@
-# KickFlow — App Specifications and Features
+# KickFlow
 
-## Application specifications
+## مواصفات التطبيق
 
-- **Platform:** Android
-- **Application ID:** `com.reda.kickflow`
-- **Current version:** `0.1.0`
-- **Minimum Android version:** Android 8.0 / API 26
-- **Target Android version:** API 35
-- **Build technology:** Kotlin, Jetpack Compose, Material 3, Gradle Kotlin DSL
-- **Playback engine:** AndroidX Media3 / ExoPlayer
-- **Local storage:** Room Database and DataStore Preferences
-- **Networking:** Ktor HTTP client
-- **Image loading:** Coil
-- **Dependency injection:** Hilt
-- **License:** GNU General Public License v3.0
+- **المنصة:** Android
+- **معرّف التطبيق:** `com.reda.kickflow`
+- **الإصدار:** `0.1.0`
+- **الحد الأدنى لإصدار Android:** Android 8.0 / API 26
+- **الإصدار المستهدف:** API 35
+- **لغة البرمجة:** Kotlin
+- **واجهة المستخدم:** Jetpack Compose وMaterial 3
+- **محرك تشغيل الفيديو:** AndroidX Media3 / ExoPlayer
+- **قاعدة البيانات المحلية:** Room
+- **تخزين الإعدادات:** DataStore Preferences
+- **الاتصال بالشبكة:** Ktor HTTP Client
+- **تحميل الصور:** Coil
+- **حقن الاعتماديات:** Hilt
+- **الترخيص:** GNU General Public License v3.0
 
-## Application features
+## مزايا التطبيق
 
-### Discovery
+### اكتشاف المحتوى
 
-- Browse live streams
-- Sort streams by viewer count
-- Browse categories and subcategories
-- Filter the home feed by category
-- Search for channels
-- View channel profiles and channel statistics
+- عرض البثوث المباشرة.
+- عرض التصنيفات والتصنيفات الفرعية.
+- ترتيب البثوث حسب عدد المشاهدين.
+- تصفية الصفحة الرئيسية حسب التصنيف.
+- البحث عن القنوات.
+- عرض صفحات القنوات وإحصاءاتها.
+- عرض البثوث السابقة والمقاطع لكل قناة.
 
-### Video playback
+### تشغيل الفيديو
 
-- Watch live streams
-- Watch past broadcasts (VOD)
-- Watch clips
-- Select video quality
-- Audio-only playback mode
-- Mini-player playback
-- Android Picture-in-Picture support
-- Play, pause, seek, skip, mute, and fullscreen controls
-- Playback position and resume support
+- تشغيل البث المباشر.
+- تشغيل البثوث السابقة VOD.
+- تشغيل المقاطع Clips.
+- اختيار جودة الفيديو.
+- وضع الصوت فقط.
+- مشغل مصغر داخل التطبيق.
+- دعم Picture-in-Picture.
+- التشغيل والإيقاف والتقديم والترجيع.
+- كتم الصوت والتحكم بالملء الكامل للشاشة.
+- حفظ موضع المشاهدة واستكمالها لاحقًا.
 
-### Chat
+### الدردشة
 
-- Live chat panel
-- Chat replay for supported past broadcasts
-- Native Kick emotes
-- 7TV emotes
-- Message pinning
-- Copy chat messages
-- Link and mention detection
-- Latest-message navigation
+- عرض الدردشة المباشرة.
+- عرض إعادة الدردشة للبثوث السابقة عند توفرها.
+- دعم رموز Kick التعبيرية.
+- دعم رموز 7TV التعبيرية.
+- تثبيت الرسائل.
+- نسخ رسائل الدردشة.
+- اكتشاف الروابط والإشارات.
+- الانتقال إلى أحدث الرسائل.
 
-### Personal library
+### المكتبة الشخصية
 
-- Follow channels locally without requiring an account
-- Saved videos
-- Watch history
-- Resume position for recordings
-- Downloaded videos library
-- Download progress and status display
-- Pause, resume, retry, and delete downloads
-- Offline playback for completed downloads
+- متابعة القنوات محليًا دون الحاجة إلى حساب.
+- حفظ الفيديوهات.
+- سجل المشاهدة.
+- حفظ موضع المشاهدة للبثوث المسجلة.
+- مكتبة للفيديوهات التي تم تنزيلها.
+- عرض حالة التنزيل ونسبة التقدم.
+- إيقاف التنزيل مؤقتًا واستئنافه.
+- إعادة محاولة التنزيل الفاشل.
+- حذف التنزيلات.
+- تشغيل الفيديوهات المكتملة دون اتصال بالإنترنت.
 
-### User experience
+### تجربة الاستخدام
 
-- Light theme
-- Dark theme
-- System theme
-- Material 3 interface
-- Splash screen
-- Pull-to-refresh
-- Empty states and retry states
-- Picture-in-Picture transition when leaving the player
-- Local crash diagnostics in Settings
+- الوضع الفاتح.
+- الوضع الداكن.
+- الوضع المطابق لإعدادات النظام.
+- شاشة بدء Splash Screen.
+- السحب للتحديث.
+- حالات واضحة للمحتوى الفارغ والأخطاء.
+- الانتقال إلى Picture-in-Picture عند مغادرة المشغل.
+- عرض تشخيص الأعطال محليًا من صفحة الإعدادات.
 
-### Privacy
+### الخصوصية
 
-- No advertising SDKs
-- No analytics SDKs
-- No tracking SDKs
-- No account required for browsing and playback
-- Follows, saved items, history, and download metadata remain local to the device
+- لا توجد إعلانات داخل التطبيق.
+- لا توجد مكتبات تحليلات.
+- لا توجد مكتبات تتبع.
+- لا يحتاج التصفح والتشغيل إلى إنشاء حساب.
+- بيانات القنوات المتابعة والفيديوهات المحفوظة وسجل المشاهدة والتنزيلات محفوظة محليًا على الجهاز.
