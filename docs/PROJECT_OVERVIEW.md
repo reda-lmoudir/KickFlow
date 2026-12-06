@@ -1,108 +1,81 @@
-# KickFlow — Project Overview
+# KickFlow — App Specifications and Features
 
-KickFlow is an independent, privacy-respecting Android client for Kick. It is designed as a clean alternative viewing experience with local library features and no advertising, analytics, or tracking SDKs.
+## Application specifications
 
-## Features
+- **Platform:** Android
+- **Application ID:** `com.reda.kickflow`
+- **Current version:** `0.1.0`
+- **Minimum Android version:** Android 8.0 / API 26
+- **Target Android version:** API 35
+- **Build technology:** Kotlin, Jetpack Compose, Material 3, Gradle Kotlin DSL
+- **Playback engine:** AndroidX Media3 / ExoPlayer
+- **Local storage:** Room Database and DataStore Preferences
+- **Networking:** Ktor HTTP client
+- **Image loading:** Coil
+- **Dependency injection:** Hilt
+- **License:** GNU General Public License v3.0
 
-- Browse live streams and categories
+## Application features
+
+### Discovery
+
+- Browse live streams
+- Sort streams by viewer count
+- Browse categories and subcategories
+- Filter the home feed by category
 - Search for channels
-- View channel profiles, past broadcasts, and clips
-- Watch live streams, VODs, and clips
-- Display live chat and replay chat when available
-- Choose playback quality and audio-only mode
-- Continue playback in a mini-player or Picture-in-Picture mode
-- Follow channels locally without requiring a Kick account
-- Save videos and maintain a local watch history
-- Download supported videos for offline playback
-- Pause, resume, retry, and delete downloads
-- Use light, dark, or system appearance settings
-- Store personal library data locally on the device
+- View channel profiles and channel statistics
 
-## Technology
+### Video playback
 
-- Kotlin
-- Jetpack Compose
-- Material 3
-- Navigation Compose
-- Hilt dependency injection
-- Room local database
-- DataStore preferences
-- Ktor HTTP client
-- Coil image loading
-- AndroidX Media3 and ExoPlayer
-- Gradle Kotlin DSL
+- Watch live streams
+- Watch past broadcasts (VOD)
+- Watch clips
+- Select video quality
+- Audio-only playback mode
+- Mini-player playback
+- Android Picture-in-Picture support
+- Play, pause, seek, skip, mute, and fullscreen controls
+- Playback position and resume support
 
-## Architecture
+### Chat
 
-The project follows a layered Android architecture:
+- Live chat panel
+- Chat replay for supported past broadcasts
+- Native Kick emotes
+- 7TV emotes
+- Message pinning
+- Copy chat messages
+- Link and mention detection
+- Latest-message navigation
 
-```text
-UI / Compose screens
-        ↓
-ViewModels and UI state
-        ↓
-Repositories
-        ↓
-Kick clients, Room, DataStore, and Media3
-```
+### Personal library
 
-The application separates remote API models from domain models. Local repositories handle follows, saved items, watch history, crash diagnostics, and offline-download metadata.
-
-## Privacy model
-
-KickFlow does not intentionally collect analytics or advertising data. The following information is stored locally on the device:
-
-- Followed channels
+- Follow channels locally without requiring an account
 - Saved videos
-- Watch history and resume positions
-- Offline-download metadata
-- The latest local crash diagnostic
+- Watch history
+- Resume position for recordings
+- Downloaded videos library
+- Download progress and status display
+- Pause, resume, retry, and delete downloads
+- Offline playback for completed downloads
 
-The application still makes network requests to services needed to provide content, images, video streams, and emotes. The current implementation uses Kick web/mobile endpoints and 7TV endpoints; some Kick endpoints are not officially documented and may change without notice.
+### User experience
 
-## Requirements
+- Light theme
+- Dark theme
+- System theme
+- Material 3 interface
+- Splash screen
+- Pull-to-refresh
+- Empty states and retry states
+- Picture-in-Picture transition when leaving the player
+- Local crash diagnostics in Settings
 
-- Android Studio Ladybug or newer
-- JDK 21
-- Android SDK 35
-- Android 8.0 / API 26 or newer
+### Privacy
 
-## Build
-
-```bash
-./gradlew :app:assembleDebug
-./gradlew :app:test
-```
-
-The debug APK is generated at:
-
-```text
-app/build/outputs/apk/debug/kickflow.apk
-```
-
-## Release signing
-
-Release signing is intentionally configured through a local, ignored `keystore.properties` file. No keystore or password belongs in the repository.
-
-See [SIGNING.md](SIGNING.md) for the complete signing guide.
-
-## Project status
-
-Version `0.1.0` is an early public release. The core browsing, playback, chat, library, and offline-download flows are implemented, while compatibility hardening and broader device testing remain ongoing.
-
-## Roadmap
-
-- Arabic localization and full RTL support
-- Better cached browsing during network failures
-- More resilient handling of Kick API changes
-- Broader UI and device testing
-- Release build automation
-- Screenshots and installation documentation
-
-## Disclaimer
-
-KickFlow is an independent third-party project. It is not affiliated with or endorsed by Kick. Users are responsible for complying with the terms and policies of the services they access.
-
-## License
-
-KickFlow is licensed under the GNU General Public License v3.0. See [LICENSE](../LICENSE).
+- No advertising SDKs
+- No analytics SDKs
+- No tracking SDKs
+- No account required for browsing and playback
+- Follows, saved items, history, and download metadata remain local to the device
