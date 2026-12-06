@@ -1,6 +1,6 @@
 # KickFlow
 
-A privacy-respecting, open-source Android client for Kick, built with Kotlin and Jetpack Compose. KickFlow lets you browse live streams, search channels, watch live/VOD/clip content, follow channels locally, read chat, save videos, and download supported content for offline playback.
+KickFlow is a privacy-first Android client for Kick, built with Kotlin and Jetpack Compose. It combines live, VOD, and clip playback with chat, a local library, saved videos, watch history, and offline downloads—without ads, analytics, or tracking.
 
 > **Early release:** v0.1.0 is an initial public release. KickFlow currently relies on Kick web/mobile endpoints that are not guaranteed to be stable or officially documented.
 
