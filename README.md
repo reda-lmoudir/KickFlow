@@ -1,5 +1,15 @@
 # KickFlow
 
+<p align="center">
+  <img src="docs/assets/kickflow-icon.png" width="160" alt="KickFlow app icon">
+</p>
+
+<p align="center">
+  <a href="https://github.com/reda-lmoudir/KickFlow/releases/latest">
+    <img src="https://img.shields.io/badge/Download%20APK-GitHub%20Release-2ea44f?style=for-the-badge&logo=android&logoColor=white" alt="Download APK from GitHub Release">
+  </a>
+</p>
+
 KickFlow is a privacy-first Android client for Kick, built with Kotlin and Jetpack Compose. It combines live, VOD, and clip playback with chat, a local library, saved videos, watch history, and offline downloads—without ads, analytics, or tracking.
 
 > **Early release:** v0.1.0 is an initial public release. KickFlow currently relies on Kick web/mobile endpoints that are not guaranteed to be stable or officially documented.
