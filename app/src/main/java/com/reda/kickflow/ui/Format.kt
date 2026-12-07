@@ -44,6 +44,31 @@ fun formatDate(epochMs: Long?): String = epochMs?.let {
     Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).format(dateFormat)
 }.orEmpty()
 
+// Relative date for lists ("2h ago", "3d ago"), falling back to the absolute
+// date after a month. `nowMs` is a parameter so tests can pin the clock.
+fun formatRelativeDate(epochMs: Long?, nowMs: Long = System.currentTimeMillis()): String {
+    val ms = epochMs ?: return ""
+    val minutes = ((nowMs - ms).coerceAtLeast(0L)) / 60_000
+    return when {
+        minutes < 1 -> "Just now"
+        minutes < 60 -> "${minutes}m ago"
+        minutes < 60 * 24 -> "${minutes / 60}h ago"
+        minutes < 60 * 24 * 7 -> "${minutes / (60 * 24)}d ago"
+        minutes < 60 * 24 * 30 -> "${minutes / (60 * 24 * 7)}w ago"
+        else -> formatDate(ms)
+    }
+}
+
+// "2h 15m", "45m" — how long a live stream has been running since the given
+// start instant. Computed once at composition; it refreshes when the screen
+// recomposes. `nowMs` is a parameter so tests can pin the clock.
+fun formatLiveDuration(startedAtEpochMs: Long?, nowMs: Long = System.currentTimeMillis()): String {
+    val started = startedAtEpochMs ?: return ""
+    val minutes = ((nowMs - started).coerceAtLeast(0L)) / 60_000
+    val hours = minutes / 60
+    return if (hours > 0) "${hours}h ${minutes % 60}m" else "${minutes}m"
+}
+
 
 // 1.2 GB, 340 MB, 12 KB — decimal units, like the system's file sizes.
 fun formatFileSize(bytes: Long): String {

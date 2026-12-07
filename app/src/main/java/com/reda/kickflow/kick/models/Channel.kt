@@ -102,3 +102,4 @@ fun ChannelResponse.toDomain(): Channel = Channel(
     },
     playbackUrl = playbackUrl?.takeIf { it.isNotBlank() },
 )
+

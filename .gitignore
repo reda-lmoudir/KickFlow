@@ -33,12 +33,3 @@ google-services.json
 
 # Android Profiling
 *.hprof
-
-# Android signing secrets
-keystore.properties
-*.jks
-*.keystore
-
-# Local build output
-/build/
-/app/build/

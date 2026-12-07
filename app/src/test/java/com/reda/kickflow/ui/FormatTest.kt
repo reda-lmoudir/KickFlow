@@ -35,6 +35,30 @@ class FormatTest {
     }
 
     @Test
+    fun formatRelativeDate() {
+        val now = Instant.parse("2026-12-07T12:00:00Z").toEpochMilli()
+        assertEquals("", formatRelativeDate(null, now))
+        assertEquals("Just now", formatRelativeDate(now - 30_000L, now))
+        assertEquals("5m ago", formatRelativeDate(now - 5 * 60_000L, now))
+        assertEquals("2h ago", formatRelativeDate(now - 2 * 3_600_000L, now))
+        assertEquals("3d ago", formatRelativeDate(now - 3 * 86_400_000L, now))
+        assertEquals("2w ago", formatRelativeDate(now - 14 * 86_400_000L, now))
+        assertEquals(
+            "Oct 20, 2026",
+            formatRelativeDate(now - 48 * 86_400_000L, now),
+        )
+    }
+
+    @Test
+    fun formatLiveDuration() {
+        val now = Instant.parse("2026-12-07T12:00:00Z").toEpochMilli()
+        assertEquals("", formatLiveDuration(null, now))
+        assertEquals("45m", formatLiveDuration(now - 45 * 60_000L, now))
+        assertEquals("2h 15m", formatLiveDuration(now - (2 * 3_600_000L + 15 * 60_000L), now))
+        assertEquals("0m", formatLiveDuration(now + 60_000L, now))
+    }
+
+    @Test
     fun formatFileSizeUsesDecimalUnits() {
         assertEquals("0 B", formatFileSize(0))
         assertEquals("999 B", formatFileSize(999))

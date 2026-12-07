@@ -1,5 +1,6 @@
 package com.reda.kickflow.ui.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -29,8 +30,10 @@ import com.reda.kickflow.data.settings.ThemePreference
 fun SettingsScreen(
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
+    onSignInClick: () -> Unit = {},
 ) {
     val themePreference by viewModel.themePreference.collectAsStateWithLifecycle()
+    val account by viewModel.account.collectAsStateWithLifecycle()
 
     Column(
         modifier = modifier
@@ -38,6 +41,32 @@ fun SettingsScreen(
             .verticalScroll(rememberScrollState())
             .padding(vertical = 8.dp),
     ) {
+        Text(
+            text = stringResource(R.string.settings_account),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        )
+        when (val current = account) {
+            SettingsAccount.Loading -> Unit
+            SettingsAccount.SignedOut -> ListItem(
+                headlineContent = { Text(stringResource(R.string.sign_in_to_kick)) },
+                supportingContent = { Text(stringResource(R.string.settings_sign_in_summary)) },
+                modifier = Modifier.clickable(onClick = onSignInClick),
+            )
+            is SettingsAccount.SignedIn -> ListItem(
+                headlineContent = {
+                    Text(current.username ?: stringResource(R.string.settings_account_signed_in))
+                },
+                supportingContent = { Text(stringResource(R.string.settings_account_signed_in_summary)) },
+                trailingContent = {
+                    TextButton(onClick = { viewModel.signOut() }) {
+                        Text(stringResource(R.string.sign_out))
+                    }
+                },
+            )
+        }
+        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
         Text(
             text = stringResource(R.string.settings_appearance),
             style = MaterialTheme.typography.titleMedium,

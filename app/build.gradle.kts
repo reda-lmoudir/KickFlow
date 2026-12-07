@@ -1,5 +1,3 @@
-import java.util.Properties
-
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -9,13 +7,6 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-val signingPropertiesFile = rootProject.file("keystore.properties")
-val signingProperties = Properties().apply {
-    if (signingPropertiesFile.exists()) {
-        signingPropertiesFile.inputStream().use(::load)
-    }
-}
-
 android {
     namespace = "com.reda.kickflow"
     compileSdk = 35
@@ -23,27 +14,13 @@ android {
         applicationId = "com.reda.kickflow"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
-    }
-
-    signingConfigs {
-        create("release") {
-            if (signingPropertiesFile.exists()) {
-                storeFile = rootProject.file(signingProperties.getProperty("storeFile"))
-                storePassword = signingProperties.getProperty("storePassword")
-                keyAlias = signingProperties.getProperty("keyAlias")
-                keyPassword = signingProperties.getProperty("keyPassword")
-            }
-        }
+        versionCode = 2
+        versionName = "0.2.0"
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            if (signingPropertiesFile.exists()) {
-                signingConfig = signingConfigs.getByName("release")
-            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

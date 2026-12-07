@@ -28,6 +28,14 @@ data class PlayerItem(
     val videoId: Long? = null,
     val startTime: String? = null,
     val clipId: String? = null,
+    // Shown in the info panel under the video.
+    val categoryName: String? = null,
+    // When the live stream started (null for recordings).
+    val startedAtEpochMs: Long? = null,
+    val followerCount: Long = 0,
+    val verified: Boolean = false,
+    // VOD views; 0 when unknown.
+    val viewCount: Long = 0,
 ) {
     val isLive: Boolean get() = kind == PlaybackKind.LIVE
 }

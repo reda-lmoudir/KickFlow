@@ -39,6 +39,9 @@ class PlaybackResolverTest {
         assertEquals("rustyloot", playback.item.slug)
         assertEquals("Saturday Degen Sesh", playback.item.title)
         assertEquals("rustyloot", playback.item.streamerName)
+        assertEquals("Rust", playback.item.categoryName)
+        assertEquals(1796489728000L, playback.item.startedAtEpochMs)
+        assertEquals(11833L, playback.item.followerCount)
         assertEquals(
             "https://example.playback.live-video.net/api/video/v1/channel.m3u8",
             playback.playbackUrl,

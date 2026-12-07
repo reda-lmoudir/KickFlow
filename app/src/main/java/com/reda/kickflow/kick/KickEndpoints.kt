@@ -77,6 +77,18 @@ object KickEndpoints {
             if (cursor != null) parameters.append("cursor", cursor)
         }.buildString()
 
+    // The channels the signed-in account follows. Needs the viewer's session
+    // token as a bearer; the cursor pages to the next batch.
+    fun followedChannels(cursor: Long? = null): String = URLBuilder(URLProtocol.HTTPS, WEB_HOST).apply {
+        path("api", "v2", "channels", "followed")
+        if (cursor != null) parameters.append("cursor", cursor.toString())
+    }.buildString()
+
+    // The signed-in account itself (used only to show its username).
+    fun currentUser(): String = URLBuilder(URLProtocol.HTTPS, WEB_HOST).apply {
+        path("api", "v1", "user")
+    }.buildString()
+
     // 7TV emotes: global set plus a channel's set (looked up by Kick user id).
     fun sevenTvGlobalEmotes(): String =
         URLBuilder(URLProtocol.HTTPS, "7tv.io").apply {

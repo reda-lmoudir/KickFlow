@@ -9,6 +9,7 @@ import com.reda.kickflow.data.repository.ChatRepository
 import com.reda.kickflow.data.repository.PlaybackRepository
 import com.reda.kickflow.data.repository.LIVE_CHAT_BUFFER
 import com.reda.kickflow.data.repository.LibraryRepository
+import com.reda.kickflow.data.repository.LiveStats
 import com.reda.kickflow.data.repository.positionToStore
 import com.reda.kickflow.offline.DownloadQuality
 import com.reda.kickflow.offline.OfflineDownload
@@ -64,6 +65,9 @@ const val MAX_LOCAL_PINS = 5
 // and how far playback must move before its position is stored again.
 private const val RESUME_WAIT_MS = 15_000L
 private const val SAVE_POSITION_EVERY_MS = 10_000L
+
+// How often the viewer count of a live stream is refreshed.
+private const val LIVE_STATS_EVERY_MS = 30_000L
 
 // Live: how many chat polls pass between refreshes of the streamer's pin.
 private const val PIN_REFRESH_EVERY_TICKS = 15
@@ -179,6 +183,11 @@ class PlayerViewModel @Inject constructor(
 
     private var libraryJob: Job? = null
 
+    // Live viewer count / category, refreshed while the screen is open.
+    private var liveStatsJob: Job? = null
+    private val _liveStats = MutableStateFlow<LiveStats?>(null)
+    val liveStats: StateFlow<LiveStats?> = _liveStats.asStateFlow()
+
     // This video's offline download, if any (null: not downloaded).
     val offlineStatus: StateFlow<OfflineDownload?> = offlineRepository.downloads
         .map { list -> list?.firstOrNull { it.id == requestSlug } }
@@ -253,7 +262,7 @@ class PlayerViewModel @Inject constructor(
 
     private fun beginDownload(item: PlayerItem) {
         // The URL being played (the stream's master playlist).
-        val url = playerManager.player?.currentMediaItem?.localConfiguration?.uri?.toString()
+        val url = playerManager.currentPlaybackUrl()
         if (url == null) {
             _downloadDialog.value = DownloadDialogState.Failed
             return
@@ -274,6 +283,21 @@ class PlayerViewModel @Inject constructor(
 
     fun dismissDownloadDialog() {
         _downloadDialog.value = DownloadDialogState.Hidden
+    }
+
+    private fun startLiveStats() {
+        liveStatsJob?.cancel()
+        _liveStats.value = null
+        val item = playerManager.currentItem ?: return
+        if (!item.isLive) return
+        val slug = item.channelSlug ?: item.slug
+        liveStatsJob = viewModelScope.launch {
+            while (true) {
+                delay(LIVE_STATS_EVERY_MS)
+                // A failed refresh keeps the last values.
+                playbackRepository.liveStats(slug).onSuccess { _liveStats.value = it }
+            }
+        }
     }
 
     // Saves/unsaves the current recording (live streams are followed, not saved).
@@ -333,6 +357,7 @@ class PlayerViewModel @Inject constructor(
             _loadState.value = PlayerLoadState.Ready
             startFollowState()
             startLibraryTracking(allowResume = false)
+            startLiveStats()
             startChatWhenPlayerReady()
             return
         }
@@ -355,6 +380,7 @@ class PlayerViewModel @Inject constructor(
                             _loadState.value = PlayerLoadState.Ready
                             startFollowState()
                             startLibraryTracking(allowResume = true)
+                            startLiveStats()
                             startChatWhenPlayerReady()
                         }
                         .onFailure {

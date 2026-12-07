@@ -27,8 +27,7 @@ class PlaybackService : MediaSessionService() {
 
     override fun onCreate() {
         super.onCreate()
-        playerManager.initializePlayer()
-        val player = playerManager.player ?: return
+        val player = playerManager.playerForService()
         val callback = object : MediaSession.Callback {
             override fun onConnect(
                 session: MediaSession,

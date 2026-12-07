@@ -8,6 +8,12 @@ import com.reda.kickflow.player.ResolvedPlayback
 import javax.inject.Inject
 import javax.inject.Singleton
 
+// What changes while watching a live stream: refreshed every so often.
+data class LiveStats(
+    val viewerCount: Long,
+    val categoryName: String?,
+)
+
 @Singleton
 class PlaybackRepository @Inject constructor(
     private val kickWeb: KickWeb,
@@ -15,6 +21,14 @@ class PlaybackRepository @Inject constructor(
     suspend fun livePlayback(slug: String): Result<ResolvedPlayback> =
         kickWeb.channel(slug).mapCatching { channel ->
             PlaybackResolver.resolve(channel).getOrThrow()
+        }
+
+    // Current viewer count and category; fails when the channel went offline
+    // (the caller keeps showing the last values).
+    suspend fun liveStats(slug: String): Result<LiveStats> =
+        kickWeb.channel(slug).mapCatching { channel ->
+            val live = channel.live ?: throw IllegalStateException("Channel is offline")
+            LiveStats(viewerCount = live.viewerCount, categoryName = live.categoryName)
         }
 
     // VOD: the v2 id means nothing to the web endpoint, so the video is found

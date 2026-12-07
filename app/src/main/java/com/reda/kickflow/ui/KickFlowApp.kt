@@ -46,6 +46,7 @@ import com.reda.kickflow.ui.screens.FollowingScreen
 import com.reda.kickflow.ui.screens.HomeScreen
 import com.reda.kickflow.ui.screens.HomeViewModel
 import com.reda.kickflow.ui.screens.LibraryScreen
+import com.reda.kickflow.ui.screens.LoginScreen
 import com.reda.kickflow.ui.screens.NotificationsScreen
 import com.reda.kickflow.ui.screens.PlayerScreen
 import com.reda.kickflow.ui.screens.SearchScreen
@@ -73,6 +74,11 @@ fun KickFlowApp(playerManager: PlayerManager) {
     val isTab = tabs.any { tab ->
         currentDestination?.hierarchy?.any { it.hasRoute(tab.destination::class) } == true
     }
+    // The bottom bar also shows on a channel page (like YouTube), so the
+    // user can jump to another tab without going back first. It stays
+    // hidden on the player screens and on the other detail screens.
+    val showBottomBar = isTab ||
+        currentDestination?.hasRoute(Destination.Channel::class) == true
     val playerState by playerManager.state.collectAsStateWithLifecycle()
     val onPlayerScreen = currentDestination?.hasRoute(Destination.Player::class) == true ||
         currentDestination?.hasRoute(Destination.Vod::class) == true ||
@@ -219,7 +225,7 @@ fun KickFlowApp(playerManager: PlayerManager) {
                         onClose = { playerManager.stop() },
                     )
                 }
-                if (isTab) {
+                if (showBottomBar) {
                     NavigationBar {
                         for (tab in tabs) {
                             val selected = currentDestination?.hierarchy
@@ -244,6 +250,18 @@ fun KickFlowApp(playerManager: PlayerManager) {
             }
         },
     ) { innerPadding ->
+        // From under the player, the channel avatar/name opens its channel:
+        // reveal the channel page underneath when it is directly below the
+        // player, otherwise push a new channel page.
+        val openChannelFromPlayer: (String) -> Unit = { slug ->
+            val belowIsChannel = navController.previousBackStackEntry
+                ?.destination?.hasRoute(Destination.Channel::class) == true
+            if (belowIsChannel) {
+                navController.navigateUp()
+            } else {
+                navController.navigate(Destination.Channel(slug))
+            }
+        }
         NavHost(
             navController = navController,
             startDestination = Destination.Home,
@@ -272,6 +290,7 @@ fun KickFlowApp(playerManager: PlayerManager) {
             composable<Destination.Following> {
                 FollowingScreen(
                     onChannelClick = { slug -> navController.navigate(Destination.Channel(slug)) },
+                    onSignInClick = { navController.navigate(Destination.Login) },
                 )
             }
             composable<Destination.Channel> {
@@ -285,14 +304,13 @@ fun KickFlowApp(playerManager: PlayerManager) {
                         .getOrNull().orEmpty()
                 }
                 ChannelScreen(
-                    // Pop the channel page first so the player is the only
-                    // page on the stack; Back from the player lands on a tab.
+                    // Keep the channel page on the stack so the player opens
+                    // on top of it: Home -> Channel -> Player, and one Back
+                    // press from the player returns to the channel.
                     onLiveClick = { slug ->
-                        navController.popBackStack()
                         navController.navigate(Destination.Player(slug))
                     },
                     onVideoClick = { video ->
-                        navController.popBackStack()
                         navController.navigate(
                             Destination.Vod(
                                 channelSlug = channelSlug,
@@ -302,22 +320,33 @@ fun KickFlowApp(playerManager: PlayerManager) {
                         )
                     },
                     onClipClick = { clip ->
-                        navController.popBackStack()
                         navController.navigate(Destination.Clip(clip.id))
                     },
                 )
             }
             composable<Destination.Player> {
-                PlayerScreen(onMinimize = { navController.navigateUp() })
+                PlayerScreen(
+                    onMinimize = { navController.navigateUp() },
+                    onChannelClick = { slug -> openChannelFromPlayer(slug) },
+                )
             }
             composable<Destination.Vod> {
-                PlayerScreen(onMinimize = { navController.navigateUp() })
+                PlayerScreen(
+                    onMinimize = { navController.navigateUp() },
+                    onChannelClick = { slug -> openChannelFromPlayer(slug) },
+                )
             }
             composable<Destination.Clip> {
-                PlayerScreen(onMinimize = { navController.navigateUp() })
+                PlayerScreen(
+                    onMinimize = { navController.navigateUp() },
+                    onChannelClick = { slug -> openChannelFromPlayer(slug) },
+                )
             }
             composable<Destination.Offline> {
-                PlayerScreen(onMinimize = { navController.navigateUp() })
+                PlayerScreen(
+                    onMinimize = { navController.navigateUp() },
+                    onChannelClick = { slug -> openChannelFromPlayer(slug) },
+                )
             }
             composable<Destination.Search> {
                 SearchScreen(
@@ -348,7 +377,14 @@ fun KickFlowApp(playerManager: PlayerManager) {
                 )
             }
             composable<Destination.Notifications> { NotificationsScreen() }
-            composable<Destination.Settings> { SettingsScreen() }
+            composable<Destination.Settings> {
+                SettingsScreen(
+                    onSignInClick = { navController.navigate(Destination.Login) },
+                )
+            }
+            composable<Destination.Login> {
+                LoginScreen(onClose = { navController.navigateUp() })
+            }
         }
     }
 }

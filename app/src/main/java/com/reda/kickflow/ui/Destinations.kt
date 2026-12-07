@@ -22,6 +22,10 @@ sealed interface Destination {
     @Serializable
     data object Notifications : Destination
 
+    // Signing in to a Kick account (optional).
+    @Serializable
+    data object Login : Destination
+
     @Serializable
     data object Categories : Destination
 

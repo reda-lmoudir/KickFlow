@@ -3,9 +3,6 @@ package com.reda.kickflow.ui
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.reda.kickflow.MainActivity
@@ -51,8 +48,10 @@ class VodClipPlayerNavigationTest {
         assertTrue("Home never loaded", waitForNode("wesley agora fala!!!!"))
         composeRule.onNodeWithText("gbacesso · Just Chatting")
             .performScrollTo().performClick()
+        // The fake channel is offline, so the Videos tab is the default and
+        // the past broadcast is visible right away; the clip lives on the
+        // Clips tab and needs its own tap (see tappingClipOpensPlayer...).
         assertTrue("Channel never loaded", waitForNode("WUBATHON DAY 3 - CHILLIN"))
-        assertTrue("Clip never loaded", waitForNode("end N1 ceremony"))
     }
 
     // The player screen always renders the chat header — "Chat" while
@@ -85,13 +84,8 @@ class VodClipPlayerNavigationTest {
     @Test
     fun tappingClipOpensPlayerWithoutCrashing() {
         openChannel()
-        // The Clips section sits below the fold: swipe the page up until the
-        // clip card is on screen, then tap it. (performScrollTo alone does
-        // not bring a LazyRow item into view vertically.)
-        repeat(3) {
-            composeRule.onRoot().performTouchInput { swipeUp() }
-            composeRule.waitForIdle()
-        }
+        // Clips live on their own tab now: open it first, then tap the clip.
+        composeRule.onNodeWithText("Clips").performScrollTo().performClick()
         composeRule.onNodeWithText("end N1 ceremony")
             .performScrollTo().performClick()
         assertPlayerOpened()

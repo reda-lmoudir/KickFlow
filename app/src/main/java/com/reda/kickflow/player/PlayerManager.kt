@@ -3,7 +3,6 @@ package com.reda.kickflow.player
 import android.content.Context
 import android.content.Intent
 import android.util.Log
-import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -12,10 +11,12 @@ import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
+import androidx.media3.common.VideoSize
 import androidx.media3.datasource.DataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
+import androidx.media3.ui.PlayerView
 import com.reda.kickflow.offline.OfflineStorage
 import com.reda.kickflow.service.PlaybackService
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -42,6 +43,9 @@ data class PlaybackPosition(
     // Live only: wall-clock time (ms since epoch) of the frame on screen, from
     // the stream's program-date-time; 0 when the stream does not carry it.
     val frameEpochMs: Long = 0,
+    // Live only: how far the playhead is behind the live edge (after a pause or
+    // a long rebuffer); 0 when at the edge or not live.
+    val behindLiveMs: Long = 0,
 )
 
 // Renditions from the player's tracks, highest first, de-duplicated by label.
@@ -84,6 +88,11 @@ class PlayerManager @Inject constructor(
     @ApplicationContext private val context: Context,
     private val offlineStorage: OfflineStorage,
 ) {
+    // The ExoPlayer itself is NOT exposed: the screen and the service only
+    // get it through the methods below. The screen attaches its PlayerView
+    // (attach/detachPlayerView); the playback service builds its
+    // MediaSession from playerForService(). Nothing in the UI layer calls
+    // player methods directly.
     private var exoPlayer: ExoPlayer? = null
     private var selectedQuality: VideoQuality? = null
     private var isExplicitlyPausedByUser = false
@@ -98,6 +107,16 @@ class PlayerManager @Inject constructor(
     private val _position = MutableStateFlow(PlaybackPosition())
     val position: StateFlow<PlaybackPosition> = _position.asStateFlow()
 
+    // Playback speed of a recording (1 = normal); live streams always play at 1.
+    private val _playbackSpeed = MutableStateFlow(1f)
+    val playbackSpeed: StateFlow<Float> = _playbackSpeed.asStateFlow()
+
+    // Size of the decoded video, from onVideoSizeChanged. The screen sizes
+    // the video box from this (never a fixed 16:9), so portrait video is not
+    // squeezed. UNKNOWN until the first frame reports its size.
+    private val _videoSize = MutableStateFlow(VideoSize.UNKNOWN)
+    val videoSize: StateFlow<VideoSize> = _videoSize.asStateFlow()
+
     // A failure in a background player task (e.g. an ExoPlayer getter
     // throwing) must never kill the app: log it and keep going.
     private val backgroundHandler = CoroutineExceptionHandler { _, error ->
@@ -108,7 +127,26 @@ class PlayerManager @Inject constructor(
     )
     private var positionJob: Job? = null
 
-    val player: ExoPlayer? get() = exoPlayer
+    // The screen hands its PlayerView to the manager; the manager owns the
+    // player and decides which one the view shows. The view never reads the
+    // player itself.
+    fun attachPlayerView(view: PlayerView) {
+        view.player = exoPlayer
+    }
+
+    fun detachPlayerView(view: PlayerView) {
+        if (view.player === exoPlayer) view.player = null
+    }
+
+    // The URL being played (the stream's master playlist), for the
+    // download dialog. The ViewModel asks for the URL; it never touches
+    // the player itself.
+    fun currentPlaybackUrl(): String? =
+        exoPlayer?.currentMediaItem?.localConfiguration?.uri?.toString()
+
+    // The playback service's MediaSession needs the player. Service-only:
+    // the UI layer must use attachPlayerView instead.
+    fun playerForService(): ExoPlayer = initializePlayer()
 
     val currentItem: PlayerItem?
         get() = when (val s = _state.value) {
@@ -156,6 +194,10 @@ class PlayerManager @Inject constructor(
             }
         }
 
+        override fun onVideoSizeChanged(videoSize: VideoSize) {
+            _videoSize.value = videoSize
+        }
+
         override fun onPlayerError(error: PlaybackException) {
             dispatch(PlayerEvent.Failed("Couldn't play this stream"))
         }
@@ -168,25 +210,11 @@ class PlayerManager @Inject constructor(
     }
 
     // Builds the player on first use (also called by PlaybackService when the
-    // system starts it). Audio attributes, wake mode and noisy handling follow
-    // the proven OpenKick setup.
+    // system starts it). The factory owns the construction; the manager only
+    // keeps the instance and its listener.
     fun initializePlayer(): ExoPlayer {
         exoPlayer?.let { return it }
-        val player = ExoPlayer.Builder(context)
-            .setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(C.USAGE_MEDIA)
-                    .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
-                    .build(),
-                true,
-            )
-            .setHandleAudioBecomingNoisy(true)
-            .setWakeMode(C.WAKE_MODE_NETWORK)
-            .build()
-            .apply {
-                addListener(playerListener)
-                playWhenReady = true
-            }
+        val player = PlayerFactory.createPlayer(context, playerListener)
         exoPlayer = player
         return player
     }
@@ -198,7 +226,11 @@ class PlayerManager @Inject constructor(
         }
         isExplicitlyPausedByUser = false
         selectedQuality = null
+        _videoSize.value = VideoSize.UNKNOWN
         val player = initializePlayer()
+        // A new video starts at normal speed.
+        player.setPlaybackSpeed(1f)
+        _playbackSpeed.value = 1f
         dispatch(PlayerEvent.Start(item))
         val mediaItem = MediaItem.Builder().setUri(playbackUrl).setMediaMetadata(
             MediaMetadata.Builder()
@@ -266,6 +298,14 @@ class PlayerManager @Inject constructor(
         exoPlayer?.seekToDefaultPosition()
     }
 
+    // Speed for recordings (the player keeps the pitch); a no-op for live.
+    fun setPlaybackSpeed(speed: Float) {
+        val player = exoPlayer ?: return
+        if (currentItem?.isLive != false) return
+        player.setPlaybackSpeed(speed)
+        _playbackSpeed.value = speed
+    }
+
     // Position polling runs only while the player screen is open (the screen
     // starts/stops it): a loop that outlives the screen was one of the paths
     // that could kill the app on its own. Ticks every 250ms, like OpenKick.
@@ -287,6 +327,7 @@ class PlayerManager @Inject constructor(
                             bufferedMs = player.bufferedPosition
                                 .takeIf { it > 0 } ?: 0L,
                             frameEpochMs = liveFrameEpochMs(player),
+                            behindLiveMs = liveBehindMs(player),
                         )
                     }
                 }.onFailure { Log.w("PlayerManager", "Position read failed", it) }
@@ -307,6 +348,18 @@ class PlayerManager @Inject constructor(
         if (timeline.isEmpty || index !in 0 until timeline.windowCount) return 0L
         val windowStartMs = timeline.getWindow(index, timelineWindow).windowStartTimeMs
         return if (windowStartMs == C.TIME_UNSET) 0L else windowStartMs + player.currentPosition
+    }
+
+    // How far the playhead is behind the stream's live edge (the window's
+    // default position); 0 for recordings or when the player does not know.
+    private fun liveBehindMs(player: ExoPlayer): Long {
+        if (currentItem?.isLive != true) return 0L
+        val timeline = player.currentTimeline
+        val index = player.currentMediaItemIndex
+        if (timeline.isEmpty || index !in 0 until timeline.windowCount) return 0L
+        val window = timeline.getWindow(index, timelineWindow)
+        if (window.defaultPositionMs == C.TIME_UNSET) return 0L
+        return (window.defaultPositionMs - player.currentPosition).coerceAtLeast(0L)
     }
 
     fun stopPositionPolling() {
@@ -352,9 +405,11 @@ class PlayerManager @Inject constructor(
     fun stop() {
         stopPositionPolling()
         _position.value = PlaybackPosition()
+        _videoSize.value = VideoSize.UNKNOWN
         exoPlayer?.stop()
         exoPlayer?.clearMediaItems()
         selectedQuality = null
+        _playbackSpeed.value = 1f
         playbackServiceStarted = false
         dispatch(PlayerEvent.Stopped)
         context.stopService(Intent(context, PlaybackService::class.java))
@@ -365,6 +420,7 @@ class PlayerManager @Inject constructor(
     fun release() {
         stopPositionPolling()
         _position.value = PlaybackPosition()
+        _videoSize.value = VideoSize.UNKNOWN
         exoPlayer?.stop()
         exoPlayer?.clearMediaItems()
         exoPlayer?.removeListener(playerListener)

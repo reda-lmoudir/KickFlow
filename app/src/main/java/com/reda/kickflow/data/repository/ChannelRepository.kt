@@ -90,6 +90,20 @@ class ChannelRepository @Inject constructor(
         }.map { it.await() }
     }
 
+    // The live status of the given channels (each one its own request). A
+    // failed fetch means "treat as offline".
+    suspend fun statusFor(entities: List<FollowedChannelEntity>): List<FollowedChannelStatus> =
+        coroutineScope {
+            entities.map { entity ->
+                async {
+                    FollowedChannelStatus(
+                        channel = entity,
+                        live = kickWeb.channel(entity.slug).getOrNull()?.live,
+                    )
+                }
+            }.map { it.await() }
+        }
+
     // Followed channels that match come first; if Kick's search fails they
     // still show, and only a failure with nothing local to show is an error.
     suspend fun searchChannels(query: String): ChannelSearchOutcome {

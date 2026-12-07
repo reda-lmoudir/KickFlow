@@ -2,8 +2,12 @@ package com.reda.kickflow.ui.screens
 
 import android.Manifest
 import android.app.Activity
+import android.content.Context
 import android.content.pm.PackageManager
+import android.media.AudioManager
 import android.os.Build
+import android.provider.Settings
+import android.view.WindowManager
 import android.content.pm.ActivityInfo
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -14,6 +18,7 @@ import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Box
@@ -31,6 +36,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.BrightnessMedium
 import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
@@ -49,6 +56,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -62,8 +70,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import kotlin.math.roundToInt
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -78,8 +88,10 @@ import com.reda.kickflow.offline.OfflineDownload
 import com.reda.kickflow.offline.OfflineState
 import com.reda.kickflow.player.PlayerManager
 import com.reda.kickflow.player.PlayerState
+import com.reda.kickflow.player.videoAspectRatio
 import com.reda.kickflow.ui.components.ChatPanel
 import com.reda.kickflow.ui.formatViewerCount
+import com.reda.kickflow.ui.theme.KickGreen
 
 // Player page after OpenKick's RecordedPlayerScreen: video at the top (16:9)
 // with overlay controls on it (tap to show, auto-hide while playing), a
@@ -91,6 +103,7 @@ import com.reda.kickflow.ui.formatViewerCount
 @Composable
 fun PlayerScreen(
     onMinimize: () -> Unit,
+    onChannelClick: (String) -> Unit = {},
     viewModel: PlayerViewModel = hiltViewModel(),
 ) {
     val loadState by viewModel.loadState.collectAsStateWithLifecycle()
@@ -98,11 +111,17 @@ fun PlayerScreen(
     val pinnedMessages by viewModel.pinnedMessages.collectAsStateWithLifecycle()
     val isSaved by viewModel.isSaved.collectAsStateWithLifecycle()
     val offlineStatus by viewModel.offlineStatus.collectAsStateWithLifecycle()
+    val liveStats by viewModel.liveStats.collectAsStateWithLifecycle()
     val downloadDialog by viewModel.downloadDialog.collectAsStateWithLifecycle()
     val isFollowed by viewModel.isFollowed.collectAsStateWithLifecycle()
     val playerManager = viewModel.playerManager
+    val playbackSpeed by playerManager.playbackSpeed.collectAsStateWithLifecycle()
     val playerState by playerManager.state.collectAsStateWithLifecycle()
     val position by playerManager.position.collectAsStateWithLifecycle()
+    // Real size of the decoded video: the video box follows it instead of a
+    // fixed 16:9, so portrait video is not squeezed.
+    val videoSize by playerManager.videoSize.collectAsStateWithLifecycle()
+    val videoRatio = videoAspectRatio(videoSize.width, videoSize.height)
     val context = LocalContext.current
     val activity = context as? Activity
     // Android 13+: the download progress notification needs this permission.
@@ -131,6 +150,9 @@ fun PlayerScreen(
     var isFullscreen by remember { mutableStateOf(false) }
     var controlsVisible by remember { mutableStateOf(true) }
     var qualityMenuOpen by remember { mutableStateOf(false) }
+    var speedMenuOpen by remember { mutableStateOf(false) }
+    // Fullscreen only: letterboxed / cropped to fill / stretched.
+    var fit by rememberSaveable { mutableStateOf(VideoFit.FIT) }
     var isFullscreenChatOpen by remember { mutableStateOf(false) }
     val seekInteractions = remember { MutableInteractionSource() }
     val draggingSeek by seekInteractions.collectIsDraggedAsState()
@@ -169,14 +191,25 @@ fun PlayerScreen(
         }
     }
 
+    // A brightness set by swiping on the video belongs to this screen only.
+    DisposableEffect(activity) {
+        onDispose {
+            activity?.window?.let { window ->
+                val params = window.attributes
+                params.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+                window.attributes = params
+            }
+        }
+    }
+
     BackHandler(enabled = isFullscreen) { isFullscreen = false }
 
     // Overlay controls hide a few seconds after playback resumes (and stay
     // put while paused, while dragging the timeline, or while the quality
     // menu is open).
     val isPlaying = (playerState as? PlayerState.Ready)?.isPlaying == true
-    LaunchedEffect(isPlaying, controlsVisible, qualityMenuOpen, draggingSeek) {
-        if (isPlaying && controlsVisible && !qualityMenuOpen && !draggingSeek) {
+    LaunchedEffect(isPlaying, controlsVisible, qualityMenuOpen, speedMenuOpen, draggingSeek) {
+        if (isPlaying && controlsVisible && !qualityMenuOpen && !speedMenuOpen && !draggingSeek) {
             kotlinx.coroutines.delay(3_000)
             controlsVisible = false
         }
@@ -223,6 +256,7 @@ fun PlayerScreen(
                                 ready = ready,
                                 controlsVisible = controlsVisible,
                                 onToggleControls = { controlsVisible = !controlsVisible },
+                                fit = fit,
                                 modifier = Modifier.fillMaxSize(),
                             )
                             if (ready.isBuffering && !controlsVisible) {
@@ -250,6 +284,31 @@ fun PlayerScreen(
                                     seekInteractions = seekInteractions,
                                     showChatToggle = true,
                                     onToggleChat = { isFullscreenChatOpen = !isFullscreenChatOpen },
+                                    speed = playbackSpeed,
+                                    onSelectSpeed = { playerManager.setPlaybackSpeed(it) },
+                                    speedMenuOpen = speedMenuOpen,
+                                    onSpeedMenuOpenChange = { speedMenuOpen = it },
+                                    behindLive = isBehindLive(position.behindLiveMs),
+                                    onGoLive = { playerManager.seekToLiveEdge() },
+                                    fit = fit,
+                                    onCycleFit = { fit = fit.next() },
+                                )
+                            }
+                            if (!controlsVisible && !ready.item.isLive && position.durationMs > 0) {
+                                // Controls hidden: keep the playback position
+                                // visible as a thin green line on the video's
+                                // bottom edge.
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.BottomStart)
+                                        .fillMaxWidth(
+                                            seekFraction(
+                                                position.positionMs,
+                                                position.durationMs,
+                                            ),
+                                        )
+                                        .height(3.dp)
+                                        .background(KickGreen),
                                 )
                             }
                         }
@@ -347,7 +406,7 @@ fun PlayerScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .aspectRatio(16f / 9f)
+                            .aspectRatio(videoRatio)
                             .background(Color.Black),
                     ) {
                         VideoArea(
@@ -369,7 +428,7 @@ fun PlayerScreen(
                                 position = position,
                                 showTitle = false,
                                 isFullscreen = false,
-                                showSeekSlider = false,
+                                showSeekSlider = true,
                                 qualityMenuOpen = qualityMenuOpen,
                                 onQualityMenuOpenChange = { qualityMenuOpen = it },
                                 onTogglePlay = { playerManager.togglePlay() },
@@ -380,30 +439,42 @@ fun PlayerScreen(
                                 onSeek = { playerManager.seekTo(it) },
                                 onMinimize = onMinimize,
                                 seekInteractions = seekInteractions,
+                                speed = playbackSpeed,
+                                onSelectSpeed = { playerManager.setPlaybackSpeed(it) },
+                                speedMenuOpen = speedMenuOpen,
+                                onSpeedMenuOpenChange = { speedMenuOpen = it },
+                                behindLive = isBehindLive(position.behindLiveMs),
+                                onGoLive = { playerManager.seekToLiveEdge() },
+                            )
+                        }
+                        if (!controlsVisible && !ready.item.isLive && position.durationMs > 0) {
+                            // Controls hidden: keep the playback position
+                            // visible as a thin green line on the video's
+                            // bottom edge.
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.BottomStart)
+                                    .fillMaxWidth(
+                                        seekFraction(
+                                            position.positionMs,
+                                            position.durationMs,
+                                        ),
+                                    )
+                                    .height(3.dp)
+                                    .background(KickGreen),
                             )
                         }
                     }
-                    if (!ready.item.isLive && position.durationMs > 0) {
-                        PlayerTimeline(
-                            progress = seekFraction(position.positionMs, position.durationMs),
-                            bufferedProgress = seekFraction(position.bufferedMs, position.durationMs),
-                            positionMs = position.positionMs,
-                            durationMs = position.durationMs,
-                            onSeek = { fraction -> playerManager.seekTo((fraction * position.durationMs).toLong()) },
-                            interactionSource = seekInteractions,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 4.dp),
-                        )
-                    }
-                    StreamerRow(
-                        ready = ready,
+                    VideoInfoPanel(
+                        item = ready.item,
+                        liveStats = liveStats,
                         isFollowed = isFollowed,
                         onToggleFollow = { viewModel.toggleFollow() },
                         isSaved = isSaved,
                         onToggleSaved = { viewModel.toggleSaved() },
                         download = offlineStatus,
                         onDownloadClick = onDownloadClick,
+                        onChannelClick = { onChannelClick(ready.item.slug) },
                     )
                 }
             }
@@ -424,6 +495,33 @@ fun PlayerScreen(
 // The video surface with tap and double-tap gestures, after OpenKick's
 // PlayerGestureArea: a single tap toggles the controls; a double tap on the
 // left/right half skips ∓10s (recordings only).
+private const val HOLD_SPEED = 2f
+
+private enum class LevelKind { BRIGHTNESS, VOLUME }
+
+private data class LevelFeedback(val kind: LevelKind, val fraction: Float)
+
+private data class SkipFeedback(val forward: Boolean, val id: Int)
+
+private fun currentBrightness(activity: Activity?): Float {
+    val window = activity?.window ?: return 0.5f
+    val set = window.attributes.screenBrightness
+    if (set >= 0f) return set
+    return runCatching {
+        Settings.System.getInt(activity.contentResolver, Settings.System.SCREEN_BRIGHTNESS) / 255f
+    }.getOrDefault(0.5f)
+}
+
+private fun applyBrightness(activity: Activity?, fraction: Float) {
+    val window = activity?.window ?: return
+    val params = window.attributes
+    params.screenBrightness = fraction.coerceIn(0.02f, 1f)
+    window.attributes = params
+}
+
+// The video with its gestures: tap shows/hides the controls; double tap skips
+// 10s (recordings); swiping up/down on the left half changes the brightness,
+// on the right half the volume. Each gives a short on-screen confirmation.
 @Composable
 private fun VideoArea(
     playerManager: PlayerManager,
@@ -431,170 +529,155 @@ private fun VideoArea(
     controlsVisible: Boolean,
     onToggleControls: () -> Unit,
     modifier: Modifier = Modifier,
+    fit: VideoFit = VideoFit.FIT,
 ) {
-    var videoWidthPx by remember { mutableIntStateOf(0) }
+    val context = LocalContext.current
+    val activity = context as? Activity
+    val audio = remember(context) { context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager }
+    var videoSize by remember { mutableStateOf(IntSize.Zero) }
+    var skip by remember { mutableStateOf<SkipFeedback?>(null) }
+    var level by remember { mutableStateOf<LevelFeedback?>(null) }
+    // Holding a finger on a recording plays it at 2x until released.
+    var holdingFast by remember { mutableStateOf(false) }
+    var speedBeforeHold by remember { mutableStateOf(1f) }
+
+    // The confirmations fade after a moment; a new one restarts the wait.
+    LaunchedEffect(skip) {
+        if (skip != null) {
+            kotlinx.coroutines.delay(650)
+            skip = null
+        }
+    }
+    LaunchedEffect(level) {
+        if (level != null) {
+            kotlinx.coroutines.delay(900)
+            level = null
+        }
+    }
+
     Box(
         modifier = modifier
-            .onSizeChanged { videoWidthPx = it.width }
+            .onSizeChanged { videoSize = it }
             .pointerInput(ready.item.isLive) {
                 detectTapGestures(
+                    onPress = {
+                        tryAwaitRelease()
+                        if (holdingFast) {
+                            playerManager.setPlaybackSpeed(speedBeforeHold)
+                            holdingFast = false
+                        }
+                    },
+                    onLongPress = {
+                        if (!ready.item.isLive && !holdingFast) {
+                            speedBeforeHold = playerManager.playbackSpeed.value
+                            playerManager.setPlaybackSpeed(HOLD_SPEED)
+                            holdingFast = true
+                        }
+                    },
                     onTap = { onToggleControls() },
                     onDoubleTap = { offset ->
-                        if (!ready.item.isLive && videoWidthPx > 0) {
-                            playerManager.seekBy(
-                                if (offset.x < videoWidthPx / 2) -SKIP_MS else SKIP_MS,
-                            )
+                        if (!ready.item.isLive && videoSize.width > 0) {
+                            val forward = offset.x >= videoSize.width / 2
+                            playerManager.seekBy(if (forward) SKIP_MS else -SKIP_MS)
+                            skip = SkipFeedback(forward, (skip?.id ?: 0) + 1)
                         }
+                    },
+                )
+            }
+            .pointerInput(Unit) {
+                var kind = LevelKind.BRIGHTNESS
+                var startFraction = 0f
+                var travelled = 0f
+                detectVerticalDragGestures(
+                    onDragStart = { offset ->
+                        kind = if (offset.x < size.width / 2f) LevelKind.BRIGHTNESS else LevelKind.VOLUME
+                        travelled = 0f
+                        startFraction = when (kind) {
+                            LevelKind.BRIGHTNESS -> currentBrightness(activity)
+                            LevelKind.VOLUME -> audio?.let {
+                                val max = it.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+                                it.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / max
+                            } ?: 0.5f
+                        }
+                    },
+                    onVerticalDrag = { change, dragAmount ->
+                        change.consume()
+                        // A full-height swipe moves the level by about 1.5x.
+                        travelled += -dragAmount / size.height.coerceAtLeast(1) * 1.5f
+                        val fraction = (startFraction + travelled).coerceIn(0f, 1f)
+                        when (kind) {
+                            LevelKind.BRIGHTNESS -> applyBrightness(activity, fraction)
+                            LevelKind.VOLUME -> audio?.let {
+                                val max = it.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                                it.setStreamVolume(
+                                    AudioManager.STREAM_MUSIC,
+                                    (fraction * max).roundToInt(),
+                                    0,
+                                )
+                            }
+                        }
+                        level = LevelFeedback(kind, fraction)
                     },
                 )
             },
     ) {
-        VideoSurface(playerManager = playerManager)
-    }
-}
-
-@Composable
-private fun StreamerRow(
-    ready: PlayerState.Ready,
-    isFollowed: Boolean,
-    onToggleFollow: () -> Unit,
-    isSaved: Boolean = false,
-    onToggleSaved: () -> Unit = {},
-    download: OfflineDownload? = null,
-    onDownloadClick: () -> Unit = {},
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        val avatarUrl = ready.item.streamerAvatarUrl
-        if (avatarUrl != null) {
-            AsyncImage(
-                model = avatarUrl,
-                contentDescription = null,
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape),
-            )
-        } else {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = ready.item.streamerName.firstOrNull()?.toString().orEmpty(),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-            }
-        }
-        Spacer(modifier = Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
+        VideoSurface(playerManager = playerManager, fit = fit)
+        if (holdingFast) {
             Text(
-                text = ready.item.title,
+                text = stringResource(R.string.player_hold_speed),
+                color = Color.White,
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 24.dp)
+                    .background(Color.Black.copy(alpha = 0.6f), CircleShape)
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+            )
+        }
+        skip?.let { feedback ->
+            Text(
+                text = if (feedback.forward) "+10s" else "-10s",
+                color = Color.White,
                 style = MaterialTheme.typography.titleMedium,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = if (ready.item.isLive && ready.item.viewerCount > 0) {
-                    stringResource(
-                        R.string.player_streamer_live,
-                        ready.item.streamerName,
-                        formatViewerCount(ready.item.viewerCount),
-                    )
-                } else {
-                    ready.item.streamerName
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .align(if (feedback.forward) Alignment.CenterEnd else Alignment.CenterStart)
+                    .padding(horizontal = 32.dp)
+                    .background(Color.Black.copy(alpha = 0.55f), CircleShape)
+                    .padding(horizontal = 18.dp, vertical = 14.dp),
             )
         }
-        // Recordings (VOD / clip) can be downloaded for offline viewing.
-        if (!ready.item.isLive) {
-            DownloadButton(download = download, onClick = onDownloadClick)
-        }
-        // ...and saved to the Library.
-        if (!ready.item.isLive) {
-            IconButton(onClick = onToggleSaved) {
+        level?.let { feedback ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 24.dp)
+                    .background(Color.Black.copy(alpha = 0.6f), CircleShape)
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+            ) {
                 Icon(
-                    imageVector = if (isSaved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                    imageVector = if (feedback.kind == LevelKind.BRIGHTNESS) {
+                        Icons.Filled.BrightnessMedium
+                    } else {
+                        Icons.AutoMirrored.Filled.VolumeUp
+                    },
                     contentDescription = stringResource(
-                        if (isSaved) R.string.player_unsave else R.string.player_save,
+                        if (feedback.kind == LevelKind.BRIGHTNESS) {
+                            R.string.player_brightness
+                        } else {
+                            R.string.player_volume
+                        },
                     ),
-                    tint = if (isSaved) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = Color.White,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "${(feedback.fraction * 100).roundToInt()}%",
+                    color = Color.White,
+                    style = MaterialTheme.typography.labelLarge,
                 )
             }
-        }
-        if (ready.item.channelSlug != null) {
-            Spacer(modifier = Modifier.width(8.dp))
-            if (isFollowed) {
-                OutlinedButton(onClick = onToggleFollow) {
-                    Text(text = stringResource(R.string.channel_following))
-                }
-            } else {
-                Button(onClick = onToggleFollow) {
-                    Text(text = stringResource(R.string.channel_follow))
-                }
-            }
-        }
-    }
-}
-
-// The download button: start, progress ring (tap to pause), resume, retry, done.
-@Composable
-private fun DownloadButton(download: OfflineDownload?, onClick: () -> Unit) {
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    val primary = MaterialTheme.colorScheme.primary
-    IconButton(onClick = onClick) {
-        when (download?.state) {
-            null, OfflineState.REMOVING -> Icon(
-                imageVector = Icons.Outlined.Download,
-                contentDescription = stringResource(R.string.player_download),
-                tint = muted,
-            )
-
-            OfflineState.QUEUED, OfflineState.DOWNLOADING -> {
-                val description = stringResource(R.string.player_download_pause)
-                val ring = Modifier
-                    .size(22.dp)
-                    .semantics { contentDescription = description }
-                val progress = download?.progress ?: 0f
-                if (progress > 0f) {
-                    CircularProgressIndicator(
-                        progress = { progress },
-                        modifier = ring,
-                        strokeWidth = 2.dp,
-                    )
-                } else {
-                    CircularProgressIndicator(modifier = ring, strokeWidth = 2.dp)
-                }
-            }
-
-            OfflineState.PAUSED -> Icon(
-                imageVector = Icons.Filled.PlayArrow,
-                contentDescription = stringResource(R.string.player_download_resume),
-                tint = primary,
-            )
-
-            OfflineState.FAILED -> Icon(
-                imageVector = Icons.Filled.Refresh,
-                contentDescription = stringResource(R.string.player_download_retry),
-                tint = MaterialTheme.colorScheme.error,
-            )
-
-            OfflineState.COMPLETED -> Icon(
-                imageVector = Icons.Filled.DownloadDone,
-                contentDescription = stringResource(R.string.player_downloaded),
-                tint = primary,
-            )
         }
     }
 }
@@ -610,18 +693,21 @@ private fun CenteredSpinner() {
 }
 
 @Composable
-private fun VideoSurface(playerManager: PlayerManager) {
+private fun VideoSurface(playerManager: PlayerManager, fit: VideoFit = VideoFit.FIT) {
     AndroidView(
         factory = { ctx ->
             PlayerView(ctx).apply {
                 useController = false
                 keepScreenOn = true
-                resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                player = playerManager.player
+                resizeMode = fit.resizeMode
+                playerManager.attachPlayerView(this)
             }
         },
-        update = { view -> view.player = playerManager.player },
-        onRelease = { view -> view.player = null },
+        update = { view ->
+            playerManager.attachPlayerView(view)
+            view.resizeMode = fit.resizeMode
+        },
+        onRelease = { view -> playerManager.detachPlayerView(view) },
         modifier = Modifier.fillMaxSize(),
     )
 }
