@@ -17,6 +17,7 @@ KickFlow is a privacy-first Android client for Kick, built with Kotlin and Jetpa
 ## Highlights
 
 - No account required for browsing, searching, and watching
+- Optional Kick sign-in — adds the channels you follow on Kick to Following
 - No ads, analytics, or tracking in the app
 - Jetpack Compose UI with light/dark/system themes
 - Home feed with categories and viewer counts
@@ -25,6 +26,10 @@ KickFlow is a privacy-first Android client for Kick, built with Kotlin and Jetpa
 - Local following, saved items, watch history, and resume position
 - Offline downloads with pause, resume, retry, delete, and progress notifications
 - Local crash diagnostics shown in Settings
+
+## Sign in (optional)
+
+You can sign in to your Kick account from Settings or Following. Sign-in happens on Kick's own login page inside a WebView — KickFlow never sees your password. The session is stored encrypted on your device, and your followed channels appear first in Following. You can sign out from Settings at any time.
 
 ## Project status
 
@@ -62,7 +67,7 @@ See [docs/SIGNING.md](docs/SIGNING.md) for the complete Android signing workflow
 
 ## Privacy
 
-KickFlow does not intentionally include advertising, analytics, or tracking SDKs. Personal library data such as follows, history, saved items, and download metadata is stored locally on the device. Network requests are made to Kick and 7TV services required to provide content and emotes.
+KickFlow does not intentionally include advertising, analytics, or tracking SDKs. Personal library data such as follows, history, saved items, and download metadata is stored locally on the device. If you sign in, your Kick session is stored encrypted on your device and is only sent to Kick. Network requests are made to Kick and 7TV services required to provide content and emotes.
 
 ## Disclaimer
 
