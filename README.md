@@ -6,6 +6,7 @@
 
   <p>
     <a href="https://github.com/reda-lmoudir/KickFlow/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/pill/get-github-dark.svg"><img alt="Get it on GitHub" src="docs/assets/badges/pill/get-github-light.svg" height="60"></picture></a>
+    <a href="https://ko-fi.com/redalmoudir"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/pill/support-kofi-dark.svg"><img alt="Support on Ko-fi" src="docs/assets/badges/pill/support-kofi-light.svg" height="60"></picture></a>
   </p>
 
   <p>
@@ -23,7 +24,6 @@
   <p>
     <a href="https://github.com/reda-lmoudir/KickFlow/releases/latest"><img alt="Download APK" src="docs/assets/badges/links/download-apk.svg" height="40"></a>
     <a href="https://github.com/reda-lmoudir/KickFlow/issues"><img alt="Report an issue" src="docs/assets/badges/links/report-issue.svg" height="40"></a>
-    <a href="https://ko-fi.com/redalmoudir"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/pill/support-kofi-dark.svg"><img alt="Support on Ko-fi" src="docs/assets/badges/pill/support-kofi-light.svg" height="40"></picture></a>
   </p>
 </div>
 
