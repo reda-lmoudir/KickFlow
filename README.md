@@ -23,7 +23,6 @@
   <p>
     <a href="https://github.com/reda-lmoudir/KickFlow/releases/latest"><img alt="Download APK" src="docs/assets/badges/links/download-apk.svg" height="40"></a>
     <a href="https://github.com/reda-lmoudir/KickFlow/issues"><img alt="Report an issue" src="docs/assets/badges/links/report-issue.svg" height="40"></a>
-    <a href="#contributing"><img alt="Contributing" src="docs/assets/badges/links/contributing.svg" height="40"></a>
     <a href="https://ko-fi.com/redalmoudir"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/pill/support-kofi-dark.svg"><img alt="Support on Ko-fi" src="docs/assets/badges/pill/support-kofi-light.svg" height="40"></picture></a>
   </p>
 </div>
@@ -118,12 +117,6 @@ See [docs/SIGNING.md](docs/SIGNING.md) for the release signing workflow. Never c
 - Better cached/offline browsing when the network is unavailable
 - More UI and device testing across Android versions and form factors
 - Signed release builds and a distribution workflow
-
-## Contributing
-
-Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
-
----
 
 ## 💰 Support Development
 
