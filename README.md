@@ -1,23 +1,31 @@
-# KickFlow
+<div align="center">
+  <img src="docs/assets/kickflow-icon.png" width="120" alt="KickFlow app icon">
 
-<p align="center">
-  <img src="docs/assets/kickflow-icon.png" width="160" alt="KickFlow app icon">
-</p>
+  <h3>A privacy-respecting Kick client for Android.</h3>
 
-### A privacy-respecting Kick client for Android.
+  <p>
+    <a href="https://github.com/reda-lmoudir/KickFlow/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/pill/get-github-dark.svg"><img alt="Get it on GitHub" src="docs/assets/badges/pill/get-github-light.svg" height="60"></picture></a>
+    <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/reda-lmoudir/KickFlow/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/pill/get-obtainium-dark.svg"><img alt="Get it on Obtainium" src="docs/assets/badges/pill/get-obtainium-light.svg" height="60"></picture></a>
+  </p>
 
-KickFlow is a Kick client built with Jetpack Compose and Material 3.
+  <p>
+    <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/split/android-dark.svg"><img alt="Android 8.0+" src="docs/assets/badges/split/android-light.svg" height="32"></picture>
+    <a href="https://github.com/reda-lmoudir/KickFlow/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/split/release-dark.svg"><img alt="Latest release" src="docs/assets/badges/split/release-light.svg" height="32"></picture></a>
+    <a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/split/license-dark.svg"><img alt="License: GPL-3.0" src="docs/assets/badges/split/license-light.svg" height="32"></picture></a>
+    <a href="#verifying-authenticity"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/split/signed-dark.svg"><img alt="Signed: SHA-256 certificate" src="docs/assets/badges/split/signed-light.svg" height="32"></picture></a>
+  </p>
 
-Watch live streams, VODs and clips with chat — plus a local library and offline downloads. No account needed. No ads. No analytics. No tracking.
+  <p>
+    KickFlow is a Kick client built with Jetpack Compose and Material 3.<br>
+    Watch live streams, VODs and clips with chat — plus a local library and offline downloads. No account needed. No ads. No analytics. No tracking.
+  </p>
 
-[**Download APK**](https://github.com/reda-lmoudir/KickFlow/releases/latest) · [**Releases**](https://github.com/reda-lmoudir/KickFlow/releases) · [**Report an issue**](https://github.com/reda-lmoudir/KickFlow/issues)
-
-<p align="center">
-  <img src="https://img.shields.io/badge/version-0.2.1-2ea44f?style=flat-square" alt="Version 0.2.1">
-  <img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="License GPL-3.0">
-  <img src="https://img.shields.io/badge/Android-8.0%2B-3ddc84?style=flat-square&logo=android&logoColor=white" alt="Requires Android 8.0 or newer">
-  <img src="https://img.shields.io/badge/Kotlin-2.1.0-7f52ff?style=flat-square&logo=kotlin&logoColor=white" alt="Built with Kotlin 2.1.0">
-</p>
+  <p>
+    <a href="https://github.com/reda-lmoudir/KickFlow/releases/latest"><b>Download APK</b></a> ·
+    <a href="https://github.com/reda-lmoudir/KickFlow/issues"><b>Report an issue</b></a> ·
+    <a href="#contributing"><b>Contributing</b></a>
+  </p>
+</div>
 
 https://github.com/user-attachments/assets/9ecb85f5-89d7-4597-98de-89bd436db5aa
 
@@ -73,6 +81,7 @@ KickFlow gives you live streams, VODs, clips and chat without signing in and wit
 Each release has a single universal APK that works on every device.
 
 - **Not sure?** Download the APK from the [latest release](https://github.com/reda-lmoudir/KickFlow/releases/latest) — it installs on any Android 8.0+ phone or tablet.
+- **Want automatic updates?** Add KickFlow to [Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/reda-lmoudir/KickFlow/) — it checks GitHub releases and notifies you when a new version is out.
 
 ### Requirements
 **Minimum Requirement:** Android 8.0+
