@@ -23,7 +23,8 @@
   <p>
     <a href="https://github.com/reda-lmoudir/KickFlow/releases/latest"><b>Download APK</b></a> ·
     <a href="https://github.com/reda-lmoudir/KickFlow/issues"><b>Report an issue</b></a> ·
-    <a href="#contributing"><b>Contributing</b></a>
+    <a href="#contributing"><b>Contributing</b></a> ·
+    <a href="#support-development"><b>Donate</b></a>
   </p>
 </div>
 
@@ -121,6 +122,16 @@ See [docs/SIGNING.md](docs/SIGNING.md) for the release signing workflow. Never c
 ## Contributing
 
 Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+---
+
+## 💰 Support Development
+
+KickFlow is a free and open-source project. Your support helps keep it alive and add new features.
+
+<a href="https://ko-fi.com/redalmoudir"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/pill/support-kofi-dark.svg"><img alt="Support on Ko-fi" src="docs/assets/badges/pill/support-kofi-light.svg" height="60"></picture></a>
+
+*Your support helps maintain the project and add new features!*
 
 ---
 
