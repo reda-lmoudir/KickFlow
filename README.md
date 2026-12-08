@@ -6,7 +6,6 @@
 
   <p>
     <a href="https://github.com/reda-lmoudir/KickFlow/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/pill/get-github-dark.svg"><img alt="Get it on GitHub" src="docs/assets/badges/pill/get-github-light.svg" height="60"></picture></a>
-    <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/reda-lmoudir/KickFlow/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/pill/get-obtainium-dark.svg"><img alt="Get it on Obtainium" src="docs/assets/badges/pill/get-obtainium-light.svg" height="60"></picture></a>
   </p>
 
   <p>
@@ -82,7 +81,6 @@ KickFlow gives you live streams, VODs, clips and chat without signing in and wit
 Each release has a single universal APK that works on every device.
 
 - **Not sure?** Download the APK from the [latest release](https://github.com/reda-lmoudir/KickFlow/releases/latest) — it installs on any Android 8.0+ phone or tablet.
-- **Want automatic updates?** Add KickFlow to [Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/reda-lmoudir/KickFlow/) — it checks GitHub releases and notifies you when a new version is out.
 
 ### Requirements
 **Minimum Requirement:** Android 8.0+
