@@ -26,6 +26,8 @@
   <img src="https://img.shields.io/badge/Kotlin-2.1.0-7f52ff?style=flat-square&logo=kotlin&logoColor=white" alt="Built with Kotlin 2.1.0">
 </p>
 
+https://github.com/user-attachments/assets/9ecb85f5-89d7-4597-98de-89bd436db5aa
+
 > **Early release:** v0.1.0 is an initial public release. KickFlow relies on Kick web/mobile endpoints that are not officially documented and may change without notice.
 
 ## Features
