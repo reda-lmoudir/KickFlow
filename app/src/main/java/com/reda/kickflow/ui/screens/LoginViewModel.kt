@@ -2,78 +2,43 @@ package com.reda.kickflow.ui.screens
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.reda.kickflow.data.account.AccountRepository
-import com.reda.kickflow.data.account.SignInResult
-import com.reda.kickflow.data.account.extractSessionToken
+import com.reda.kickflow.data.auth.AuthRepository
+import com.reda.kickflow.data.auth.SignInResult
+import com.reda.kickflow.data.auth.clearWebViewSession
+import com.reda.kickflow.data.auth.sessionTokenFromCookies
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-
-sealed interface LoginMessage {
-    data object NoToken : LoginMessage
-    data object InvalidSession : LoginMessage
-    data class Failed(val httpStatus: Int?) : LoginMessage
-    data object StorageFailed : LoginMessage
-}
-
-data class LoginUiState(
-    val checking: Boolean = false,
-    val message: LoginMessage? = null,
-    val done: Boolean = false,
-)
 
 @HiltViewModel
 class LoginViewModel @Inject constructor(
-    private val accountRepository: AccountRepository,
+    private val authRepository: AuthRepository,
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(LoginUiState())
-    val state: StateFlow<LoginUiState> = _state.asStateFlow()
+    private val _checking = MutableStateFlow(false)
+    val checking: StateFlow<Boolean> = _checking.asStateFlow()
 
-    // The last token taken from the page's cookies, so the same one is not
-    // checked again on every poll.
-    private var lastCookieToken: String? = null
+    private val _signedIn = MutableStateFlow(false)
+    val signedIn: StateFlow<Boolean> = _signedIn.asStateFlow()
 
-    // Called with the page's cookies while the sign-in page is open. When the
-    // session cookie shows up (the viewer finished logging in), it is checked
-    // and kept.
-    fun onCookies(cookieHeader: String?) {
-        val token = extractSessionToken(cookieHeader) ?: return
-        val current = _state.value
-        if (token == lastCookieToken || current.checking || current.done) return
-        lastCookieToken = token
-        submit(token, fromCookie = true)
-    }
-
-    fun submitPasted(text: String) {
-        if (_state.value.checking) return
-        submit(text, fromCookie = false)
-    }
-
-    fun dismissMessage() {
-        lastCookieToken = null
-        _state.update { it.copy(message = null) }
-    }
-
-    private fun submit(input: String, fromCookie: Boolean) {
-        _state.update { it.copy(checking = true, message = null) }
+    // Fed with the kick.com cookies of the login WebView every moment they may
+    // have changed. Does nothing until the cookies hold a session.
+    fun onCookies(cookieHeader: String?, userAgent: String) {
+        if (cookieHeader.isNullOrBlank()) return
+        if (_checking.value || _signedIn.value) return
+        if (sessionTokenFromCookies(cookieHeader) == null) return
+        _checking.value = true
         viewModelScope.launch {
-            val result = accountRepository.signIn(input)
-            _state.value = when (result) {
-                is SignInResult.Success -> LoginUiState(done = true)
-                // A session cookie that Kick does not accept yet can simply be
-                // a visitor cookie from before the login: stay quiet for it.
-                SignInResult.EmptyToken ->
-                    LoginUiState(message = if (fromCookie) null else LoginMessage.NoToken)
-                SignInResult.InvalidSession ->
-                    LoginUiState(message = if (fromCookie) null else LoginMessage.InvalidSession)
-                is SignInResult.Failed -> LoginUiState(message = LoginMessage.Failed(result.httpStatus))
-                SignInResult.StorageFailed -> LoginUiState(message = LoginMessage.StorageFailed)
+            val result = runCatching { authRepository.signIn(cookieHeader, userAgent) }.getOrNull()
+            if (result == SignInResult.SUCCESS) {
+                // The session now lives in the encrypted store; the WebView's copy goes.
+                clearWebViewSession()
+                _signedIn.value = true
             }
+            _checking.value = false
         }
     }
 }

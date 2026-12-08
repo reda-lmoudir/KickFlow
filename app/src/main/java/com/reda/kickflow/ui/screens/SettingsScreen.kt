@@ -24,6 +24,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.reda.kickflow.BuildConfig
 import com.reda.kickflow.R
+import com.reda.kickflow.data.auth.AuthState
 import com.reda.kickflow.data.settings.ThemePreference
 
 @Composable
@@ -33,7 +34,7 @@ fun SettingsScreen(
     onSignInClick: () -> Unit = {},
 ) {
     val themePreference by viewModel.themePreference.collectAsStateWithLifecycle()
-    val account by viewModel.account.collectAsStateWithLifecycle()
+    val authState by viewModel.authState.collectAsStateWithLifecycle()
 
     Column(
         modifier = modifier
@@ -47,23 +48,26 @@ fun SettingsScreen(
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         )
-        when (val current = account) {
-            SettingsAccount.Loading -> Unit
-            SettingsAccount.SignedOut -> ListItem(
-                headlineContent = { Text(stringResource(R.string.sign_in_to_kick)) },
-                supportingContent = { Text(stringResource(R.string.settings_sign_in_summary)) },
-                modifier = Modifier.clickable(onClick = onSignInClick),
-            )
-            is SettingsAccount.SignedIn -> ListItem(
+        when (val auth = authState) {
+            is AuthState.SignedIn -> ListItem(
                 headlineContent = {
-                    Text(current.username ?: stringResource(R.string.settings_account_signed_in))
+                    Text(
+                        auth.session.username?.takeIf { it.isNotBlank() }
+                            ?.let { stringResource(R.string.settings_signed_in_as, it) }
+                            ?: stringResource(R.string.settings_signed_in),
+                    )
                 },
-                supportingContent = { Text(stringResource(R.string.settings_account_signed_in_summary)) },
+                supportingContent = { Text(stringResource(R.string.settings_account_synced)) },
                 trailingContent = {
                     TextButton(onClick = { viewModel.signOut() }) {
                         Text(stringResource(R.string.sign_out))
                     }
                 },
+            )
+            else -> ListItem(
+                headlineContent = { Text(stringResource(R.string.settings_sign_in)) },
+                supportingContent = { Text(stringResource(R.string.settings_sign_in_message)) },
+                modifier = Modifier.clickable(onClick = onSignInClick),
             )
         }
         HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))

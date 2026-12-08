@@ -22,7 +22,7 @@ sealed interface Destination {
     @Serializable
     data object Notifications : Destination
 
-    // Signing in to a Kick account (optional).
+    // Sign in to a Kick account (its followed channels fill the Following tab).
     @Serializable
     data object Login : Destination
 

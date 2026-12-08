@@ -29,7 +29,3 @@ suspend fun <T> kickRequest(block: suspend () -> T): Result<T> = try {
 } catch (e: Exception) {
     Result.failure(KickException(KickError.Unknown))
 }
-
-// The HTTP status behind a failed Kick request, if it was an HTTP failure.
-val Throwable.httpStatus: Int?
-    get() = ((this as? KickException)?.error as? KickError.Http)?.status

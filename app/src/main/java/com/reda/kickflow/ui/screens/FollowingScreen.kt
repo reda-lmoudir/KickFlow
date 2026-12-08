@@ -23,7 +23,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -50,9 +49,9 @@ import com.reda.kickflow.ui.EmptyState
 import com.reda.kickflow.ui.formatViewerCount
 import com.reda.kickflow.ui.theme.LiveRed
 
-// The channels the viewer follows — those of the signed-in Kick account plus
-// the ones followed inside the app — with who is live now first and the
-// offline ones after. Signing in to Kick is optional.
+// The channels the viewer follows — on the signed-in Kick account and inside
+// the app — with who is live now first and the offline ones after. Signing in
+// is optional; without it only the app's own follows show.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FollowingScreen(
@@ -91,21 +90,17 @@ fun FollowingScreen(
             val shown = applyFollowingFilter(state.channels, filter)
             val live = shown.filter { it.isLive }
             val offline = shown.filter { !it.isLive }
-            val banner = accountBanner(state.account)
             LazyColumn(
                 contentPadding = PaddingValues(vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
-                banner?.let { b ->
-                    item(key = "account-banner") {
-                        AccountBanner(
-                            message = b.message,
-                            actionLabel = stringResource(b.actionLabelRes),
-                            onAction = if (b.opensSignIn) onSignInClick else ({ viewModel.refresh() }),
-                            filled = b.opensSignIn,
-                        )
-                    }
+                item(key = "account") {
+                    AccountBanner(
+                        account = state.account,
+                        onSignInClick = onSignInClick,
+                        onRetryClick = { viewModel.refresh() },
+                    )
                 }
                 if (state.channels.isNotEmpty()) {
                     item(key = "filters") {
@@ -162,70 +157,79 @@ fun FollowingScreen(
     }
 }
 
-private class BannerContent(
-    val message: String,
-    val actionLabelRes: Int,
-    val opensSignIn: Boolean,
-)
-
-// The card above the list: an invitation to sign in, or why the account's
-// follows are missing. Nothing is shown while the account loaded fine.
-@Composable
-private fun accountBanner(status: AccountStatus): BannerContent? = when (status) {
-    AccountStatus.SignedIn -> null
-    AccountStatus.SignedOut -> BannerContent(
-        message = stringResource(R.string.following_sign_in_message),
-        actionLabelRes = R.string.sign_in,
-        opensSignIn = true,
-    )
-    AccountStatus.SessionExpired -> BannerContent(
-        message = stringResource(R.string.following_session_expired),
-        actionLabelRes = R.string.sign_in,
-        opensSignIn = true,
-    )
-    is AccountStatus.LoadFailed -> BannerContent(
-        message = if (status.httpStatus != null) {
-            stringResource(R.string.following_account_failed_http, status.httpStatus)
-        } else {
-            stringResource(R.string.following_account_failed)
-        },
-        actionLabelRes = R.string.retry,
-        opensSignIn = false,
-    )
-}
-
+// Above the list: an invitation to sign in, a "session expired" note, a
+// retry when the account's channels could not be loaded, or (quietly) who is
+// signed in.
 @Composable
 private fun AccountBanner(
-    message: String,
-    actionLabel: String,
-    onAction: () -> Unit,
-    filled: Boolean,
+    account: FollowingAccount,
+    onSignInClick: () -> Unit,
+    onRetryClick: () -> Unit,
 ) {
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-        ),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = message,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            if (filled) {
-                Button(
-                    onClick = onAction,
-                    modifier = Modifier.padding(top = 12.dp),
-                ) { Text(actionLabel) }
-            } else {
-                TextButton(
-                    onClick = onAction,
-                    modifier = Modifier.padding(top = 4.dp),
-                ) { Text(actionLabel) }
+    when (account) {
+        is FollowingAccount.SignedOut -> Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 4.dp),
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = stringResource(
+                        if (account.sessionExpired) {
+                            R.string.following_session_expired_title
+                        } else {
+                            R.string.following_sign_in_title
+                        },
+                    ),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Text(
+                    text = stringResource(
+                        if (account.sessionExpired) {
+                            R.string.following_session_expired_message
+                        } else {
+                            R.string.following_sign_in_message
+                        },
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Button(onClick = onSignInClick) {
+                    Text(stringResource(R.string.sign_in))
+                }
             }
+        }
+
+        is FollowingAccount.SignedIn -> if (account.loadFailed) {
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+            ) {
+                Row(
+                    modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.following_account_load_failed),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = onRetryClick) {
+                        Text(stringResource(R.string.following_retry))
+                    }
+                }
+            }
+        } else if (!account.username.isNullOrBlank()) {
+            Text(
+                text = stringResource(R.string.following_signed_in_as, account.username),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            )
         }
     }
 }

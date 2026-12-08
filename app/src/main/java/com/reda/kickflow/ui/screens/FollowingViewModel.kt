@@ -2,13 +2,12 @@ package com.reda.kickflow.ui.screens
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.reda.kickflow.data.account.AccountRepository
-import com.reda.kickflow.data.account.KickSession
+import com.reda.kickflow.data.auth.AuthRepository
+import com.reda.kickflow.data.auth.AuthState
 import com.reda.kickflow.data.local.FollowedChannelEntity
 import com.reda.kickflow.data.repository.ChannelRepository
 import com.reda.kickflow.data.repository.FollowedChannelStatus
-import com.reda.kickflow.kick.httpStatus
-import com.reda.kickflow.kick.models.AccountFollow
+import com.reda.kickflow.kick.models.AccountFollowedChannel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,10 +16,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 
-// A followed channel: one the signed-in Kick account follows and/or one
-// followed inside KickFlow (local Room follow), with who is live now first.
+// A channel on the Following page: followed on the signed-in Kick account
+// and/or followed inside KickFlow (local Room follow).
 data class FollowingChannel(
     val slug: String,
     val name: String,
@@ -31,45 +31,32 @@ data class FollowingChannel(
     val viewerCount: Long,
 )
 
-// The channels of the Kick account come first-hand (they already carry live
-// status); follows made only inside KickFlow are added when the account does
-// not have them. Live channels first (most viewers first), then offline ones
-// by name.
+// Live channels first (most viewers first), then offline ones by name.
+// A channel followed both on the account and locally shows once, with the
+// account's entry (it already carries Kick's live status).
 fun mergeFollowing(
     local: List<FollowedChannelStatus>,
-    account: List<AccountFollow> = emptyList(),
+    account: List<FollowingChannel> = emptyList(),
 ): List<FollowingChannel> {
-    val fromAccount = account.map {
+    val fromLocal = local.map {
+        val live = it.live
         FollowingChannel(
-            slug = it.slug,
-            name = it.name,
-            avatarUrl = it.avatarUrl,
-            isLive = it.isLive,
-            title = it.title?.takeIf { title -> title.isNotBlank() },
-            categoryName = it.categoryName?.takeIf { category -> category.isNotBlank() },
-            viewerCount = if (it.isLive) it.viewerCount else 0L,
+            slug = it.channel.slug,
+            name = it.channel.displayName,
+            avatarUrl = it.channel.avatarUrl,
+            isLive = live != null,
+            title = live?.title?.takeIf { title -> title.isNotBlank() },
+            categoryName = live?.categoryName,
+            viewerCount = live?.viewerCount ?: 0L,
         )
     }
-    val inAccount = fromAccount.map { it.slug.lowercase() }.toSet()
-    val fromLocal = local
-        .filter { it.channel.slug.lowercase() !in inAccount }
-        .map {
-            val live = it.live
-            FollowingChannel(
-                slug = it.channel.slug,
-                name = it.channel.displayName,
-                avatarUrl = it.channel.avatarUrl,
-                isLive = live != null,
-                title = live?.title?.takeIf { title -> title.isNotBlank() },
-                categoryName = live?.categoryName,
-                viewerCount = live?.viewerCount ?: 0L,
-            )
-        }
-    return (fromAccount + fromLocal).sortedWith(
-        compareByDescending<FollowingChannel> { it.isLive }
-            .thenByDescending { it.viewerCount }
-            .thenBy { it.name.lowercase() },
-    )
+    val accountSlugs = account.map { it.slug.lowercase() }.toSet()
+    return (account + fromLocal.filter { it.slug.lowercase() !in accountSlugs })
+        .sortedWith(
+            compareByDescending<FollowingChannel> { it.isLive }
+                .thenByDescending { it.viewerCount }
+                .thenBy { it.name.lowercase() },
+        )
 }
 
 // The chips above the list.
@@ -83,35 +70,34 @@ fun applyFollowingFilter(
     FollowingFilter.LIVE -> channels.filter { it.isLive }
 }
 
-// How the Kick account part of the page stands.
-sealed interface AccountStatus {
-    data object SignedOut : AccountStatus
+// What the page says about the Kick account, above the list.
+sealed interface FollowingAccount {
+    // No account linked (or its session just expired).
+    data class SignedOut(val sessionExpired: Boolean) : FollowingAccount
 
-    // The saved session was refused by Kick (401) and has been removed.
-    data object SessionExpired : AccountStatus
-    data object SignedIn : AccountStatus
-
-    // Signed in, but the account's follows could not be loaded this time.
-    data class LoadFailed(val httpStatus: Int?) : AccountStatus
+    // Signed in; loadFailed means the account's channels could not be fetched
+    // this time (only the app's own follows are shown).
+    data class SignedIn(val username: String?, val loadFailed: Boolean) : FollowingAccount
 }
 
 sealed interface FollowingUiState {
     data object Loading : FollowingUiState
     data class Content(
         val channels: List<FollowingChannel>,
-        val account: AccountStatus = AccountStatus.SignedOut,
+        val account: FollowingAccount = FollowingAccount.SignedOut(sessionExpired = false),
     ) : FollowingUiState
 }
+
+// Status lookups for channels whose live state Kick did not include are
+// made a few at a time, so a long follow list does not open hundreds of
+// connections at once.
+private const val STATUS_BATCH = 8
 
 @HiltViewModel
 class FollowingViewModel @Inject constructor(
     private val channelRepository: ChannelRepository,
-    private val accountRepository: AccountRepository,
+    private val authRepository: AuthRepository,
 ) : ViewModel() {
-
-    // Set when Kick refuses the saved session, until the next sign-in.
-    @Volatile
-    private var sessionExpired = false
 
     private val _uiState = MutableStateFlow<FollowingUiState>(FollowingUiState.Loading)
     val uiState: StateFlow<FollowingUiState> = _uiState.asStateFlow()
@@ -131,12 +117,12 @@ class FollowingViewModel @Inject constructor(
             // failure shows what is available instead of killing the app.
             combine(
                 channelRepository.followedChannels().catch { emit(emptyList()) },
-                accountRepository.session,
+                authRepository.state.filter { it !is AuthState.Unknown },
                 refreshTick,
-            ) { local, session, _ -> local to session }
-                .collectLatest { (local, session) ->
+            ) { local, auth, _ -> local to auth }
+                .collectLatest { (local, auth) ->
                     _isRefreshing.value = _uiState.value is FollowingUiState.Content
-                    _uiState.value = load(local, session)
+                    _uiState.value = load(local, auth)
                     _isRefreshing.value = false
                 }
         }
@@ -152,39 +138,90 @@ class FollowingViewModel @Inject constructor(
 
     private suspend fun load(
         local: List<FollowedChannelEntity>,
-        session: KickSession?,
+        auth: AuthState,
     ): FollowingUiState.Content {
-        var account: List<AccountFollow> = emptyList()
-        var status: AccountStatus =
-            if (sessionExpired) AccountStatus.SessionExpired else AccountStatus.SignedOut
+        var accountChannels = emptyList<FollowingChannel>()
+        var account: FollowingAccount = FollowingAccount.SignedOut(
+            sessionExpired = (auth as? AuthState.SignedOut)?.sessionExpired == true,
+        )
 
-        if (session != null) {
-            sessionExpired = false
-            val result = accountRepository.followedChannels(session)
-            val error = result.exceptionOrNull()
-            if (error == null) {
-                account = result.getOrDefault(emptyList())
-                status = AccountStatus.SignedIn
-            } else if (error.httpStatus == 401) {
-                // Only 401 means the session is gone; a 403 or a network
-                // failure must not sign the viewer out.
-                sessionExpired = true
-                status = AccountStatus.SessionExpired
-                accountRepository.signOut()
+        if (auth is AuthState.SignedIn) {
+            val result = authRepository.followedChannels()
+            // A rejected session (401) already flipped the auth state to
+            // SignedOut; the reload that follows shows the sign-in prompt.
+            // This pass must not claim "signed in" for it.
+            val rejected = authRepository.state.value !is AuthState.SignedIn
+            account = if (rejected) {
+                FollowingAccount.SignedOut(sessionExpired = true)
             } else {
-                status = AccountStatus.LoadFailed(error.httpStatus)
+                FollowingAccount.SignedIn(
+                    username = auth.session.username,
+                    loadFailed = result.isFailure,
+                )
             }
+            result.getOrNull()?.let { accountChannels = resolveAccountChannels(it) }
         }
 
-        // Only the follows the account does not already have need their own
-        // live-status request.
-        val inAccount = account.map { it.slug.lowercase() }.toSet()
-        val localOnly = local.filter { it.slug.lowercase() !in inAccount }
+        // Channels followed only in the app still need their live status;
+        // the ones the account already covers do not.
+        val accountSlugs = accountChannels.map { it.slug.lowercase() }.toSet()
+        val localOnly = local.filter { it.slug.lowercase() !in accountSlugs }
         val localStatuses = runCatching { channelRepository.statusFor(localOnly) }
             .getOrElse { localOnly.map { FollowedChannelStatus(channel = it, live = null) } }
+
         return FollowingUiState.Content(
-            channels = mergeFollowing(localStatuses, account),
-            account = status,
+            channels = mergeFollowing(localStatuses, accountChannels),
+            account = account,
         )
     }
+
+    // Kick's followed list normally says who is live. When it does not for
+    // some entries, those are looked up on the channel endpoint instead
+    // (a failed lookup counts as offline).
+    private suspend fun resolveAccountChannels(
+        channels: List<AccountFollowedChannel>,
+    ): List<FollowingChannel> {
+        val unknown = channels.filter { it.isLive == null }
+        val looked = HashMap<String, FollowedChannelStatus>()
+        for (batch in unknown.chunked(STATUS_BATCH)) {
+            val statuses = runCatching {
+                channelRepository.statusFor(batch.map { it.toEntity() })
+            }.getOrElse { batch.map { FollowedChannelStatus(it.toEntity(), live = null) } }
+            statuses.forEach { looked[it.channel.slug.lowercase()] = it }
+        }
+        return channels.map { channel ->
+            val status = looked[channel.slug.lowercase()]
+            if (channel.isLive == null) {
+                val live = status?.live
+                FollowingChannel(
+                    slug = channel.slug,
+                    name = channel.username,
+                    avatarUrl = channel.avatarUrl,
+                    isLive = live != null,
+                    title = live?.title?.takeIf { it.isNotBlank() },
+                    categoryName = live?.categoryName,
+                    viewerCount = live?.viewerCount ?: 0L,
+                )
+            } else {
+                val isLive = channel.isLive == true
+                FollowingChannel(
+                    slug = channel.slug,
+                    name = channel.username,
+                    avatarUrl = channel.avatarUrl,
+                    isLive = isLive,
+                    title = channel.title?.takeIf { isLive && it.isNotBlank() },
+                    categoryName = channel.categoryName?.takeIf { isLive },
+                    viewerCount = if (isLive) channel.viewerCount ?: 0L else 0L,
+                )
+            }
+        }
+    }
+
+    private fun AccountFollowedChannel.toEntity() = FollowedChannelEntity(
+        slug = slug,
+        channelId = channelId ?: 0L,
+        displayName = username,
+        avatarUrl = avatarUrl,
+        followedAtEpochMs = 0L,
+    )
 }

@@ -43,10 +43,10 @@ import com.reda.kickflow.ui.components.MiniPlayer
 import com.reda.kickflow.ui.screens.CategoriesScreen
 import com.reda.kickflow.ui.screens.ChannelScreen
 import com.reda.kickflow.ui.screens.FollowingScreen
+import com.reda.kickflow.ui.screens.LoginScreen
 import com.reda.kickflow.ui.screens.HomeScreen
 import com.reda.kickflow.ui.screens.HomeViewModel
 import com.reda.kickflow.ui.screens.LibraryScreen
-import com.reda.kickflow.ui.screens.LoginScreen
 import com.reda.kickflow.ui.screens.NotificationsScreen
 import com.reda.kickflow.ui.screens.PlayerScreen
 import com.reda.kickflow.ui.screens.SearchScreen
@@ -189,6 +189,19 @@ fun KickFlowApp(playerManager: PlayerManager) {
                 currentDestination?.hasRoute(Destination.Notifications::class) == true -> {
                     TopAppBar(
                         title = { Text(stringResource(R.string.notifications)) },
+                        navigationIcon = {
+                            IconButton(onClick = { navController.navigateUp() }) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                    contentDescription = stringResource(R.string.navigate_back),
+                                )
+                            }
+                        },
+                    )
+                }
+                currentDestination?.hasRoute(Destination.Login::class) == true -> {
+                    TopAppBar(
+                        title = { Text(stringResource(R.string.sign_in)) },
                         navigationIcon = {
                             IconButton(onClick = { navController.navigateUp() }) {
                                 Icon(
@@ -383,7 +396,7 @@ fun KickFlowApp(playerManager: PlayerManager) {
                 )
             }
             composable<Destination.Login> {
-                LoginScreen(onClose = { navController.navigateUp() })
+                LoginScreen(onSignedIn = { navController.navigateUp() })
             }
         }
     }
