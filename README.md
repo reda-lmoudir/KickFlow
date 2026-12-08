@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.1.0-2ea44f?style=flat-square" alt="Version 0.1.0">
+  <img src="https://img.shields.io/badge/version-0.2.0-2ea44f?style=flat-square" alt="Version 0.2.0">
   <img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="License GPL-3.0">
   <img src="https://img.shields.io/badge/Android-8.0%2B-3ddc84?style=flat-square&logo=android&logoColor=white" alt="Requires Android 8.0 or newer">
   <img src="https://img.shields.io/badge/Kotlin-2.1.0-7f52ff?style=flat-square&logo=kotlin&logoColor=white" alt="Built with Kotlin 2.1.0">
@@ -28,7 +28,7 @@
 
 https://github.com/user-attachments/assets/9ecb85f5-89d7-4597-98de-89bd436db5aa
 
-> **Early release:** v0.1.0 is an initial public release. KickFlow relies on Kick web/mobile endpoints that are not officially documented and may change without notice.
+> **Early release:** v0.2.0 is an early public release. KickFlow relies on Kick web/mobile endpoints that are not officially documented and may change without notice.
 
 ## Features
 
