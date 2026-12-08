@@ -21,10 +21,10 @@
   </p>
 
   <p>
-    <a href="https://github.com/reda-lmoudir/KickFlow/releases/latest"><b>Download APK</b></a> ·
-    <a href="https://github.com/reda-lmoudir/KickFlow/issues"><b>Report an issue</b></a> ·
-    <a href="#contributing"><b>Contributing</b></a> ·
-    <a href="#support-development"><b>Donate</b></a>
+    <a href="https://github.com/reda-lmoudir/KickFlow/releases/latest"><img alt="Download APK" src="docs/assets/badges/links/download-apk.svg" height="40"></a>
+    <a href="https://github.com/reda-lmoudir/KickFlow/issues"><img alt="Report an issue" src="docs/assets/badges/links/report-issue.svg" height="40"></a>
+    <a href="#contributing"><img alt="Contributing" src="docs/assets/badges/links/contributing.svg" height="40"></a>
+    <a href="#support-development"><img alt="Donate" src="docs/assets/badges/links/donate.svg" height="40"></a>
   </p>
 </div>
 
