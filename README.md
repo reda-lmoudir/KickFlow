@@ -1,9 +1,8 @@
 <div align="center">
-  <img src="docs/assets/kickflow-icon.png" width="120" alt="KickFlow app icon">
-
-  <h1>KickFlow</h1>
-
-  <h3>A privacy-respecting Kick client for Android.</h3>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banners/kickflow-android-dark.svg">
+    <img alt="KickFlow. Privacy-first Kick client for Android." src="docs/assets/banners/kickflow-android-light.svg" width="100%">
+  </picture>
 
   <p>
     <a href="https://github.com/reda-lmoudir/KickFlow/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/badges/pill/get-github-dark.svg"><img alt="Get it on GitHub" src="docs/assets/badges/pill/get-github-light.svg" height="60"></picture></a>
