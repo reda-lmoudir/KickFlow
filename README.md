@@ -43,35 +43,42 @@ KickFlow gives you live streams, VODs, clips and chat without signing in and wit
 
 ## Features
 
-### Watch
-- Live streams, past broadcasts (VODs) and clips
-- Media3 player with quality selection, audio-only mode and picture-in-picture
-- Mini-player and background playback — keep watching while you browse
-- Resume where you left off
-
-### Chat
-- Live chat and replay chat synced with VOD playback
-- 7TV emotes
-
-### Library
-- Follow channels locally, save videos and keep watch history — all on your device
-- Home feed with categories and viewer counts
-- Channel pages with live status, past broadcasts and clips
-
-### Offline
-- Download videos for offline watching
-- Pause, resume, retry and delete, with progress notifications
-
-### Account (optional)
-- Sign in to your Kick account from Settings or Following
-- Your followed channels appear first in Following
-- Sign-in happens on Kick's own login page in a WebView, and the session is stored encrypted on your device
-
-### Privacy
-- No ads, analytics, or tracking SDKs
-- No Google account required
-- All data stored locally on your device
-- Network requests go only to Kick and 7TV services required to provide content and emotes
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/assets/icons/feature-watch.svg" width="64" height="64"><br>
+      <b>Watch</b><br>
+      Live streams, VODs and clips. Media3 player with quality selection, audio-only mode, PiP, mini-player and background playback. Resume where you left off.
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/assets/icons/feature-chat.svg" width="64" height="64"><br>
+      <b>Chat</b><br>
+      Live chat and replay chat synced with VOD playback. 7TV emotes.
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/assets/icons/feature-library.svg" width="64" height="64"><br>
+      <b>Library</b><br>
+      Follow channels locally, save videos and keep watch history — all on your device. Home feed and channel pages.
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/assets/icons/feature-offline.svg" width="64" height="64"><br>
+      <b>Offline</b><br>
+      Download videos for offline watching. Pause, resume, retry and delete, with progress notifications.
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/assets/icons/feature-account.svg" width="64" height="64"><br>
+      <b>Account</b><br>
+      Optional Kick sign-in on Kick's own login page. Followed channels appear first. Session stored encrypted.
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/assets/icons/feature-privacy.svg" width="64" height="64"><br>
+      <b>Privacy</b><br>
+      No ads, analytics or tracking SDKs. No Google account required. All data stays on your device.
+    </td>
+  </tr>
+</table>
 
 ---
 
