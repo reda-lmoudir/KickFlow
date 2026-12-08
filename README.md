@@ -4,20 +4,13 @@
   <img src="docs/assets/kickflow-icon.png" width="160" alt="KickFlow app icon">
 </p>
 
-<p align="center">
-  <strong>Privacy-first Android client for Kick</strong>
-</p>
+### A privacy-respecting Kick client for Android.
 
-<p align="center">
-  Watch live streams, VODs and clips with chat — plus a local library and offline downloads.<br>
-  No account needed. No ads. No analytics. No tracking.
-</p>
+KickFlow is a Kick client built with Jetpack Compose and Material 3.
 
-<p align="center">
-  <a href="https://github.com/reda-lmoudir/KickFlow/releases/latest">
-    <img src="https://img.shields.io/badge/Download%20APK-GitHub%20Release-2ea44f?style=for-the-badge&logo=android&logoColor=white" alt="Download the KickFlow APK from the latest GitHub release">
-  </a>
-</p>
+Watch live streams, VODs and clips with chat — plus a local library and offline downloads. No account needed. No ads. No analytics. No tracking.
+
+[**Download APK**](https://github.com/reda-lmoudir/KickFlow/releases/latest) · [**Releases**](https://github.com/reda-lmoudir/KickFlow/releases) · [**Report an issue**](https://github.com/reda-lmoudir/KickFlow/issues)
 
 <p align="center">
   <img src="https://img.shields.io/badge/version-0.2.0-2ea44f?style=flat-square" alt="Version 0.2.0">
@@ -29,6 +22,16 @@
 https://github.com/user-attachments/assets/9ecb85f5-89d7-4597-98de-89bd436db5aa
 
 > **Early release:** v0.2.0 is an early public release. KickFlow relies on Kick web/mobile endpoints that are not officially documented and may change without notice.
+
+---
+
+## Why KickFlow?
+
+Kick's official app and website track what you watch, and the basics expect an account.
+
+KickFlow gives you live streams, VODs, clips and chat without signing in and without being tracked. Your follows, history and downloads stay on your device, and signing in is optional — when you do, it happens on Kick's own login page inside the app, so KickFlow never sees your password.
+
+---
 
 ## Features
 
@@ -54,11 +57,32 @@ https://github.com/user-attachments/assets/9ecb85f5-89d7-4597-98de-89bd436db5aa
 ### Account (optional)
 - Sign in to your Kick account from Settings or Following
 - Your followed channels appear first in Following
-- Sign-in happens on Kick's own login page in a WebView — KickFlow never sees your password, and the session is stored encrypted on your device
+- Sign-in happens on Kick's own login page in a WebView, and the session is stored encrypted on your device
 
-## Install
+### Privacy
+- No ads, analytics, or tracking SDKs
+- No Google account required
+- All data stored locally on your device
+- Network requests go only to Kick and 7TV services required to provide content and emotes
 
-Download the latest APK from the [releases page](https://github.com/reda-lmoudir/KickFlow/releases/latest) and install it on your device. Android 8.0 (API 26) or newer is required.
+---
+
+## Download
+
+### Stable Release
+Each release has a single universal APK that works on every device.
+
+- **Not sure?** Download the APK from the [latest release](https://github.com/reda-lmoudir/KickFlow/releases/latest) — it installs on any Android 8.0+ phone or tablet.
+
+### Requirements
+**Minimum Requirement:** Android 8.0+
+
+### Verifying Authenticity
+To ensure the authenticity of the APK and verify it has not been tampered with, you can check the signing certificate fingerprint using tools like AppVerifier.
+
+**Debug Certificate SHA-256 Fingerprint:** `BB:94:C4:2B:BA:85:38:EB:87:B5:12:2D:E4:56:2A:D4:CB:AD:D5:43:81:2B:6A:13:6A:38:0F:80:5C:DE:56:06`
+
+---
 
 ## Build from source
 
@@ -76,9 +100,7 @@ The debug APK is produced as `app/build/outputs/apk/debug/kickflow.apk`.
 
 See [docs/SIGNING.md](docs/SIGNING.md) for the release signing workflow. Never commit a keystore, passwords or signing secrets.
 
-## Privacy
-
-KickFlow does not intentionally include advertising, analytics or tracking SDKs. Your follows, history, saved items and download metadata stay on your device. If you sign in, your Kick session is stored encrypted on your device and is only sent to Kick. Network requests go to Kick and 7TV services required to provide content and emotes.
+---
 
 ## Roadmap
 
@@ -92,10 +114,30 @@ KickFlow does not intentionally include advertising, analytics or tracking SDKs.
 
 Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
 
+---
+
+## Acknowledgments
+
+KickFlow stands on the shoulders of giants. Special thanks to:
+
+- **[Media3 / ExoPlayer](https://github.com/androidx/media):** The gold standard for Android media playback.
+- **[Jetpack Compose](https://developer.android.com/compose):** For enabling the beautiful, modern UI.
+- **[Material Design 3](https://m3.material.io):** For the design system and guidelines.
+- **[7TV](https://7tv.app):** For the emotes in chat.
+- **[OpenKick](https://github.com/Gallbladderz/OpenKick):** An open-source Kick client whose sign-in approach informed KickFlow's.
+
+---
+
 ## Disclaimer
 
 KickFlow is an independent third-party client and is not affiliated with or endorsed by Kick. Users are responsible for complying with the terms and policies of the services they access.
 
-## License
+---
 
-KickFlow is free software licensed under the [GNU General Public License v3.0](LICENSE).
+## License & Copyright
+
+**KickFlow** is Free Software: You can use, study, share, and improve it at your will.
+
+It is distributed under the **GNU General Public License v3 (GPLv3)**.
+
+**Copyright © 2026 reda-lmoudir**
