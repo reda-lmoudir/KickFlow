@@ -1,6 +1,8 @@
 <div align="center">
   <img src="docs/assets/kickflow-icon.png" width="120" alt="KickFlow app icon">
 
+  <h1>KickFlow</h1>
+
   <h3>A privacy-respecting Kick client for Android.</h3>
 
   <p>
