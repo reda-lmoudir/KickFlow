@@ -45,37 +45,39 @@ KickFlow gives you live streams, VODs, clips and chat without signing in and wit
 
 <table>
   <tr>
-    <td align="center" width="33%">
+    <td align="center" width="50%">
       <img src="docs/assets/icons/feature-watch.svg" width="64" height="64"><br>
       <b>Watch</b><br>
-      Live streams, VODs and clips. Media3 player with quality selection, audio-only mode, PiP, mini-player and background playback. Resume where you left off.
+      Live streams, VODs and clips. Media3 player with quality selection, audio-only mode, PiP and background playback.
     </td>
-    <td align="center" width="33%">
+    <td align="center" width="50%">
       <img src="docs/assets/icons/feature-chat.svg" width="64" height="64"><br>
       <b>Chat</b><br>
       Live chat and replay chat synced with VOD playback. 7TV emotes.
     </td>
-    <td align="center" width="33%">
+  </tr>
+  <tr>
+    <td align="center" width="50%">
       <img src="docs/assets/icons/feature-library.svg" width="64" height="64"><br>
       <b>Library</b><br>
-      Follow channels locally, save videos and keep watch history — all on your device. Home feed and channel pages.
+      Follow channels locally, save videos and keep watch history — all on your device.
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/assets/icons/feature-offline.svg" width="64" height="64"><br>
+      <b>Offline</b><br>
+      Download videos for offline watching. Pause, resume, retry and delete.
     </td>
   </tr>
   <tr>
-    <td align="center" width="33%">
-      <img src="docs/assets/icons/feature-offline.svg" width="64" height="64"><br>
-      <b>Offline</b><br>
-      Download videos for offline watching. Pause, resume, retry and delete, with progress notifications.
-    </td>
-    <td align="center" width="33%">
+    <td align="center" width="50%">
       <img src="docs/assets/icons/feature-account.svg" width="64" height="64"><br>
       <b>Account</b><br>
-      Optional Kick sign-in on Kick's own login page. Followed channels appear first. Session stored encrypted.
+      Optional Kick sign-in on Kick's own login page. Session stored encrypted.
     </td>
-    <td align="center" width="33%">
+    <td align="center" width="50%">
       <img src="docs/assets/icons/feature-privacy.svg" width="64" height="64"><br>
       <b>Privacy</b><br>
-      No ads, analytics or tracking SDKs. No Google account required. All data stays on your device.
+      No ads, analytics or tracking SDKs. No Google account required.
     </td>
   </tr>
 </table>
