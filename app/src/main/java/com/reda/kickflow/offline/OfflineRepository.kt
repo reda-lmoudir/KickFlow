@@ -7,6 +7,7 @@ import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.DownloadService
+import com.reda.kickflow.player.PlaybackKind
 import com.reda.kickflow.player.PlayerItem
 import com.reda.kickflow.player.ResolvedPlayback
 import com.reda.kickflow.service.OfflineDownloadService
@@ -40,6 +41,7 @@ private val metaJson = Json { ignoreUnknownKeys = true }
 class OfflineRepository @Inject constructor(
     @ApplicationContext private val context: Context,
     private val storage: OfflineStorage,
+    private val offlineChat: OfflineChatRepository,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var refreshJob: Job? = null
@@ -81,6 +83,10 @@ class OfflineRepository @Inject constructor(
             val list = runCatching { withContext(Dispatchers.IO) { readDownloads() } }
                 .getOrNull() ?: return@launch
             _downloads.value = list
+            // A finished video whose chat is incomplete resumes its chat
+            // download (e.g. the app was killed halfway through it).
+            list.filter { it.state == OfflineState.COMPLETED }
+                .forEach { offlineChat.ensureChatFor(it.meta) }
         }
     }
 
@@ -175,6 +181,19 @@ class OfflineRepository @Inject constructor(
                 false,
             )
         }
+        // The VOD's replay chat downloads alongside the video, so it is
+        // there when the video is watched offline. Clips are excluded: their
+        // chat is short-lived and the download is about the video.
+        if (item.kind == PlaybackKind.VOD && item.videoId != null &&
+            item.replayAnchorEpochMs != null && item.durationMs > 0
+        ) {
+            offlineChat.downloadChat(
+                item.videoId,
+                item.channelId,
+                item.replayAnchorEpochMs,
+                item.durationMs,
+            )
+        }
     }
 
     fun pause(id: String) {
@@ -194,6 +213,9 @@ class OfflineRepository @Inject constructor(
     }
 
     fun delete(id: String) {
+        // The stored chat goes with the video.
+        _downloads.value?.firstOrNull { it.id == id }?.meta?.videoId
+            ?.let { offlineChat.deleteChat(it) }
         runCatching {
             DownloadService.sendRemoveDownload(
                 context, OfflineDownloadService::class.java, id, false,

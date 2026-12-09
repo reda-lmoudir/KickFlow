@@ -53,6 +53,13 @@ fun DownloadDialog(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    if (state.includesChat) {
+                        Text(
+                            text = stringResource(R.string.download_dialog_includes_chat),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     state.qualities.forEach { quality ->
                         Row(
                             modifier = Modifier

@@ -59,6 +59,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.reda.kickflow.R
 import com.reda.kickflow.data.local.LibraryItemEntity
+import com.reda.kickflow.offline.OfflineChatStatus
 import com.reda.kickflow.offline.OfflineDownload
 import com.reda.kickflow.offline.OfflineState
 import com.reda.kickflow.player.PlaybackKind
@@ -86,6 +87,7 @@ fun LibraryScreen(
     val history by viewModel.history.collectAsStateWithLifecycle()
     val saved by viewModel.saved.collectAsStateWithLifecycle()
     val downloads by viewModel.downloads.collectAsStateWithLifecycle()
+    val chatStates by viewModel.chatStates.collectAsStateWithLifecycle()
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     val tabs = LibraryTab.entries
 
@@ -102,11 +104,13 @@ fun LibraryScreen(
         when (tabs[selectedTab]) {
             LibraryTab.Downloads -> DownloadsTab(
                 downloads = downloads,
+                chatStates = chatStates,
                 onPlay = onOfflineClick,
                 onPause = viewModel::pauseDownload,
                 onResume = viewModel::resumeDownload,
                 onRetry = viewModel::retryDownload,
                 onDelete = viewModel::deleteDownload,
+                onDownloadChat = viewModel::downloadChat,
             )
 
             LibraryTab.History -> HistoryTab(
@@ -139,11 +143,13 @@ private fun LibraryLoading() {
 @Composable
 private fun DownloadsTab(
     downloads: List<OfflineDownload>?,
+    chatStates: Map<Long, OfflineChatStatus>,
     onPlay: (String) -> Unit,
     onPause: (String) -> Unit,
     onResume: (String) -> Unit,
     onRetry: (String) -> Unit,
     onDelete: (String) -> Unit,
+    onDownloadChat: (OfflineDownload) -> Unit,
 ) {
     var pendingDelete by remember { mutableStateOf<OfflineDownload?>(null) }
     when {
@@ -173,6 +179,7 @@ private fun DownloadsTab(
                 items(downloads, key = { it.id }) { download ->
                     DownloadRow(
                         download = download,
+                        chatStatus = download.meta.videoId?.let { chatStates[it] },
                         onClick = {
                             if (download.state == OfflineState.COMPLETED) onPlay(download.id)
                         },
@@ -180,6 +187,7 @@ private fun DownloadsTab(
                         onResume = { onResume(download.id) },
                         onRetry = { onRetry(download.id) },
                         onDelete = { pendingDelete = download },
+                        onDownloadChat = { onDownloadChat(download) },
                     )
                 }
             }
@@ -210,11 +218,13 @@ private fun DownloadsTab(
 @Composable
 private fun DownloadRow(
     download: OfflineDownload,
+    chatStatus: OfflineChatStatus?,
     onClick: () -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
     onRetry: () -> Unit,
     onDelete: () -> Unit,
+    onDownloadChat: () -> Unit,
 ) {
     val meta = download.meta
     val percent = (download.progress * 100).toInt()
@@ -234,6 +244,17 @@ private fun DownloadRow(
         OfflineState.FAILED -> stringResource(R.string.library_download_failed)
         OfflineState.REMOVING -> stringResource(R.string.library_download_removing)
     }
+    // Stored replay chat, when this VOD has any: its progress while it
+    // downloads, "Chat saved" once it is complete.
+    val chatDetail = when (chatStatus) {
+        is OfflineChatStatus.Downloading -> stringResource(
+            R.string.library_chat_downloading,
+            (chatStatus.progress * 100).toInt(),
+        )
+        is OfflineChatStatus.Completed -> stringResource(R.string.library_chat_saved)
+        else -> null
+    }
+    val detail = listOfNotNull(status, chatDetail).joinToString(" · ")
     val inProgress = download.state != OfflineState.COMPLETED && download.state != OfflineState.REMOVING
     MediaRow(
         thumbnailUrl = meta.thumbnailUrl,
@@ -242,7 +263,7 @@ private fun DownloadRow(
         progress = if (inProgress) download.progress else null,
         title = meta.title,
         subtitle = meta.streamerName,
-        detail = status,
+        detail = detail,
         detailIsError = download.state == OfflineState.FAILED,
         onClick = onClick,
         quickAction = when (download.state) {
@@ -254,9 +275,19 @@ private fun DownloadRow(
                 QuickAction(Icons.Filled.Refresh, stringResource(R.string.library_retry), onRetry)
             else -> null
         },
-        actions = listOf(
-            RowAction(stringResource(R.string.library_delete_download), onDelete),
-        ),
+        actions = buildList {
+            // A finished VOD without stored chat can still get its chat:
+            // downloaded later, for the videos saved before this feature.
+            if (download.state == OfflineState.COMPLETED &&
+                meta.kind == PlaybackKind.VOD.name &&
+                meta.videoId != null &&
+                chatStatus !is OfflineChatStatus.Completed &&
+                chatStatus !is OfflineChatStatus.Downloading
+            ) {
+                add(RowAction(stringResource(R.string.library_download_chat), onDownloadChat))
+            }
+            add(RowAction(stringResource(R.string.library_delete_download), onDelete))
+        },
     )
 }
 

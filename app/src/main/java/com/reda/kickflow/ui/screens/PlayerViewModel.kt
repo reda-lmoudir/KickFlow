@@ -12,10 +12,12 @@ import com.reda.kickflow.data.repository.LibraryRepository
 import com.reda.kickflow.data.repository.LiveStats
 import com.reda.kickflow.data.repository.positionToStore
 import com.reda.kickflow.offline.DownloadQuality
+import com.reda.kickflow.offline.OfflineChatRepository
 import com.reda.kickflow.offline.OfflineDownload
 import com.reda.kickflow.offline.OfflineRepository
 import com.reda.kickflow.offline.OfflineState
 import com.reda.kickflow.data.repository.resumePositionOrNull
+import com.reda.kickflow.data.repository.CHAT_REPLAY_WINDOW_MS
 import com.reda.kickflow.data.repository.ReplayChatStore
 import com.reda.kickflow.data.repository.isReplayJump
 import com.reda.kickflow.data.repository.mergeChatMessages
@@ -24,6 +26,7 @@ import com.reda.kickflow.data.repository.replayWindowStart
 import com.reda.kickflow.data.repository.usableFrameEpochMs
 import com.reda.kickflow.data.repository.visibleLiveMessages
 import com.reda.kickflow.kick.models.ChatMessage
+import com.reda.kickflow.player.PlaybackKind
 import com.reda.kickflow.player.PlayerItem
 import com.reda.kickflow.player.PlayerManager
 import com.reda.kickflow.player.PlayerState
@@ -94,7 +97,7 @@ fun addLocalPin(current: List<ChatMessage>, message: ChatMessage): List<ChatMess
 sealed interface DownloadDialogState {
     data object Hidden : DownloadDialogState
     data object Preparing : DownloadDialogState
-    data class Options(val qualities: List<DownloadQuality>) : DownloadDialogState
+    data class Options(val qualities: List<DownloadQuality>, val includesChat: Boolean = false) : DownloadDialogState
     data object Failed : DownloadDialogState
 }
 
@@ -127,6 +130,7 @@ class PlayerViewModel @Inject constructor(
     private val channelRepository: ChannelRepository,
     private val libraryRepository: LibraryRepository,
     private val offlineRepository: OfflineRepository,
+    private val offlineChatRepository: OfflineChatRepository,
     val playerManager: PlayerManager,
 ) : ViewModel() {
 
@@ -165,6 +169,11 @@ class PlayerViewModel @Inject constructor(
 
     private val _chatState = MutableStateFlow<ChatUiState>(ChatUiState.Loading)
     val chatState: StateFlow<ChatUiState> = _chatState.asStateFlow()
+
+    // True while the chat on screen comes from the device (a downloaded
+    // VOD's stored replay chat) instead of the network.
+    private val _chatOffline = MutableStateFlow(false)
+    val chatOffline: StateFlow<Boolean> = _chatOffline.asStateFlow()
 
     private val streamerPin = MutableStateFlow<ChatMessage?>(null)
     // A streamer pin the viewer closed stays closed (until a new one is pinned).
@@ -270,7 +279,14 @@ class PlayerViewModel @Inject constructor(
         _downloadDialog.value = DownloadDialogState.Preparing
         viewModelScope.launch {
             offlineRepository.prepareQualities(item, url)
-                .onSuccess { _downloadDialog.value = DownloadDialogState.Options(it) }
+                .onSuccess {
+                    _downloadDialog.value = DownloadDialogState.Options(
+                        qualities = it,
+                        includesChat = item.kind == PlaybackKind.VOD &&
+                            item.videoId != null &&
+                            item.replayAnchorEpochMs != null,
+                    )
+                }
                 .onFailure { _downloadDialog.value = DownloadDialogState.Failed }
         }
     }
@@ -426,6 +442,7 @@ class PlayerViewModel @Inject constructor(
     private fun startChat() {
         chatJob?.cancel()
         streamerPin.value = null
+        _chatOffline.value = false
         val item = playerManager.currentItem ?: return
         if (item.channelId <= 0) {
             _chatState.value = ChatUiState.Unavailable
@@ -445,7 +462,7 @@ class PlayerViewModel @Inject constructor(
         if (item.isLive) {
             startLiveChat(item.channelId)
         } else {
-            startReplayChat(item.channelId, item.replayAnchorEpochMs)
+            startReplayChat(item.channelId, item.replayAnchorEpochMs, item.videoId)
         }
     }
 
@@ -519,14 +536,38 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
-    private fun startReplayChat(channelId: Long, anchorEpochMs: Long?) {
+    private fun startReplayChat(channelId: Long, anchorEpochMs: Long?, videoId: Long?) {
         if (anchorEpochMs == null) {
             _chatState.value = ChatUiState.Unavailable
             return
         }
+        // A window already stored on the device is read from the database
+        // instead of the network: instant for downloaded VODs, and it also
+        // works with no connection at all. Anything not stored falls back
+        // to the network exactly as before.
         val store = ReplayChatStore(
-            fetchWindow = { window -> chatRepository.replayWindow(channelId, anchorEpochMs, window) },
+            fetchWindow = { window ->
+                if (videoId != null && offlineChatRepository.isWindowStored(videoId, window)) {
+                    val from = anchorEpochMs + window
+                    Result.success(
+                        offlineChatRepository.messagesInWindow(
+                            videoId,
+                            from,
+                            from + CHAT_REPLAY_WINDOW_MS,
+                        ),
+                    )
+                } else {
+                    chatRepository.replayWindow(channelId, anchorEpochMs, window)
+                }
+            },
         )
+        // The "offline chat" badge: an offline playback whose VOD has
+        // stored chat.
+        if (request is PlaybackRequest.Offline && videoId != null) {
+            viewModelScope.launch {
+                _chatOffline.value = offlineChatRepository.messageCount(videoId) > 0
+            }
+        }
         chatJob = viewModelScope.launch {
             var prefetchJob: Job? = null
             var lastWindow = -1L

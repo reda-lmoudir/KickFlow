@@ -86,6 +86,7 @@
 
     <string name="chat_title">Chat</string>
     <string name="chat_replay_title">Chat replay</string>
+    <string name="chat_offline">Offline chat</string>
     <string name="chat_empty">No messages yet</string>
     <string name="chat_unavailable">Chat is unavailable right now</string>
     <string name="chat_pin">Pin message</string>
@@ -136,6 +137,9 @@
     <string name="library_resume">Resume</string>
     <string name="library_retry">Retry</string>
     <string name="library_delete_download">Delete download</string>
+    <string name="library_download_chat">Download chat</string>
+    <string name="library_chat_saved">Chat saved</string>
+    <string name="library_chat_downloading">Chat · %1$d%%</string>
     <string name="library_delete_title">Delete this download?</string>
     <string name="library_delete_message">The video will be removed from this device.</string>
     <string name="library_remove_history">Remove from history</string>
@@ -163,6 +167,7 @@
     <string name="download_dialog_preparing">Checking available qualities…</string>
     <string name="download_dialog_failed">Couldn\'t get the qualities. Check your connection and try again.</string>
     <string name="download_dialog_pick">Choose a quality</string>
+    <string name="download_dialog_includes_chat">Chat replay downloads with the video, so it works offline too.</string>
     <string name="download_dialog_estimate">~%1$s</string>
     <string name="download_dialog_close">Close</string>
     <string name="download_channel_name">Offline downloads</string>

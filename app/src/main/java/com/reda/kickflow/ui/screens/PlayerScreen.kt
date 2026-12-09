@@ -108,6 +108,7 @@ fun PlayerScreen(
 ) {
     val loadState by viewModel.loadState.collectAsStateWithLifecycle()
     val chatState by viewModel.chatState.collectAsStateWithLifecycle()
+    val chatOffline by viewModel.chatOffline.collectAsStateWithLifecycle()
     val pinnedMessages by viewModel.pinnedMessages.collectAsStateWithLifecycle()
     val isSaved by viewModel.isSaved.collectAsStateWithLifecycle()
     val offlineStatus by viewModel.offlineStatus.collectAsStateWithLifecycle()
@@ -337,6 +338,7 @@ fun PlayerScreen(
                     ChatPanel(
                         chatState = chatState,
                         isReplay = ready?.item?.isLive == false,
+                        isOfflineChat = chatOffline,
                         onRetryChat = { viewModel.retryChat() },
                         pinned = pinnedMessages,
                         onPinMessage = { viewModel.pinMessage(it) },
@@ -482,6 +484,7 @@ fun PlayerScreen(
         ChatPanel(
             chatState = chatState,
             isReplay = ready?.item?.isLive == false,
+            isOfflineChat = chatOffline,
             onRetryChat = { viewModel.retryChat() },
             hold = !chatRevealed,
             pinned = pinnedMessages,

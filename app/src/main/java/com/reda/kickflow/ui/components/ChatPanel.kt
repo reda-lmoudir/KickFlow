@@ -190,6 +190,9 @@ fun ChatPanel(
     onRetryChat: () -> Unit,
     modifier: Modifier = Modifier,
     isReplay: Boolean = false,
+    // True while the messages on screen come from the device (a downloaded
+    // VOD's stored replay chat) instead of the network.
+    isOfflineChat: Boolean = false,
     // True while the video is still loading: only the header shows, so the
     // chat does not compete with the player for attention.
     hold: Boolean = false,
@@ -200,13 +203,31 @@ fun ChatPanel(
     onUnpinMessage: (String) -> Unit = {},
 ) {
     Column(modifier = modifier.fillMaxSize()) {
-        Text(
-            text = stringResource(
-                if (isReplay) R.string.chat_replay_title else R.string.chat_title,
-            ),
-            style = MaterialTheme.typography.titleMedium,
+        Row(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-        )
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(
+                    if (isReplay) R.string.chat_replay_title else R.string.chat_title,
+                ),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            if (isOfflineChat) {
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.chat_offline),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .background(
+                            MaterialTheme.colorScheme.surfaceVariant,
+                            RoundedCornerShape(4.dp),
+                        )
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                )
+            }
+        }
         HorizontalDivider()
         if (!hold && chatState is ChatUiState.Ready && pinned.isNotEmpty()) {
             PinnedMessagesBar(
