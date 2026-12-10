@@ -10,19 +10,26 @@ import java.util.Date
 class KickFlowApplication : Application() {
 
     override fun onCreate() {
-        super.onCreate()
-        // If the app ever dies from an uncaught exception, leave the stack
-        // trace on disk (cacheDir/crash.log) so the next bug report can say
-        // what happened. The previous handler still runs, so the process
-        // dies exactly as it would have without this.
+        // Register FIRST, before super.onCreate() triggers Hilt injection,
+        // so even a crash during injection is logged. The log is written to
+        // cacheDir/crash.log as before, and mirrored to external files
+        // (Android/data/com.reda.kickflow/files/crashes/crash.log), which
+        // can be read with the Files app without root or adb. The previous
+        // handler still runs, so the process dies exactly as it would have
+        // without this.
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
             runCatching {
-                File(cacheDir, "crash.log").writeText(
-                    "${Date()}\n${Log.getStackTraceString(error)}",
-                )
+                val text = "${Date()}\n${Log.getStackTraceString(error)}"
+                File(cacheDir, "crash.log").writeText(text)
+                runCatching {
+                    val dir = File(getExternalFilesDir(null), "crashes")
+                    dir.mkdirs()
+                    File(dir, "crash.log").writeText(text)
+                }
             }
             previous?.uncaughtException(thread, error)
         }
+        super.onCreate()
     }
 }
